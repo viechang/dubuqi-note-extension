@@ -1,6 +1,6 @@
 {
   "name": "@viechang/extension-repl",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "displayName": "Vue Repl",
   "displayName_ZH-CN": "Vue Repl",
   "description": "Build and run Vue interactive apps in Yank Note",

@@ -1,6 +1,6 @@
 {
   "name": "@viechang/extension-sublime-merge",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "displayName": "Sublime Merge",
   "displayName_ZH-CN": "Sublime Merge",
   "description": "Sublime Merge integration for Yank Note",

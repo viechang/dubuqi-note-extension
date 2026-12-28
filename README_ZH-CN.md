@@ -8,11 +8,11 @@ Dubuqi Note 内置但默认禁用的 5 个扩展的独立维护仓库：以自�
 
 | 目录 | npm 包 | 版本 | 对应内置版本 | 说明 | 源码 |
 |---|---|---|---|---|---|
-| `packages/extension-reveal-js` | `@viechang/extension-reveal-js` | `1.10.0` | `1.10.0+dbq.1` | Reveal.js 演示（自动分页、字号适配、左/顶对齐、reveal.js 6.0.2） | 上游 `1.10.0` 源码 + Dubuqi 改动 |
-| `packages/extension-sublime-merge` | `@viechang/extension-sublime-merge` | `1.6.0` | `1.6.0+dbq.1` | 在 Sublime Merge 中打开仓库 / 查看文件历史 | 上游 `1.6.0` 源码 + 补丁脚本 |
-| `packages/extension-spellchecker` | `@viechang/extension-spellchecker` | `1.0.8` | `1.0.8+dbq.1` | 编辑器拼写检查 | 上游 `1.0.8` 源码 + 补丁脚本 |
-| `packages/extension-univer` | `@viechang/extension-univer` | `1.0.0` | `1.0.0+dbq.1` | 基于 Univer 1.7.0 的表格扩展（替代 Luckysheet） | Dubuqi Note 自研源码 |
-| `packages/extension-repl` | `@viechang/extension-repl` | `1.4.0` | `1.4.0+dbq.1` | Vue Repl / Vue Applet 沙箱 | 上游 `1.4.0` 源码 + 补丁脚本 |
+| `packages/extension-reveal-js` | `@viechang/extension-reveal-js` | `1.10.1` | `1.10.0+dbq.1` | Reveal.js 演示（自动分页、字号适配、左/顶对齐、reveal.js 6.0.2） | 上游 `1.10.0` 源码 + Dubuqi 改动 |
+| `packages/extension-sublime-merge` | `@viechang/extension-sublime-merge` | `1.6.1` | `1.6.0+dbq.1` | 在 Sublime Merge 中打开仓库 / 查看文件历史 | 上游 `1.6.0` 源码 + 补丁脚本 |
+| `packages/extension-spellchecker` | `@viechang/extension-spellchecker` | `1.0.9` | `1.0.8+dbq.1` | 编辑器拼写检查 | 上游 `1.0.8` 源码 + 补丁脚本 |
+| `packages/extension-univer` | `@viechang/extension-univer` | `1.0.1` | `1.0.0+dbq.1` | 基于 Univer 1.7.0 的表格扩展（替代 Luckysheet） | Dubuqi Note 自研源码 |
+| `packages/extension-repl` | `@viechang/extension-repl` | `1.4.1` | `1.4.0+dbq.1` | Vue Repl / Vue Applet 沙箱 | 上游 `1.4.0` 源码 + 补丁脚本 |
 
 配套注册表仓库：[viechang/dubuqi-note-registry](https://github.com/viechang/dubuqi-note-registry)（`index.json` + GitHub Pages 静态资源，npm 包 `@viechang/dubuqi-note-registry`，CDN：<https://registry.dubuqi.cn/>）。
 

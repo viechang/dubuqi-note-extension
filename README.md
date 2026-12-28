@@ -8,11 +8,11 @@ Standalone repository for the five built-in, default-disabled extensions shipped
 
 | Directory | npm package | Version | Built-in baseline | Description | Source |
 |---|---|---|---|---|---|
-| `packages/extension-reveal-js` | `@viechang/extension-reveal-js` | `1.10.0` | `1.10.0+dbq.1` | Reveal.js presentations (auto split, auto fit, left/top alignment, reveal.js 6.0.2) | Upstream `1.10.0` source + Dubuqi changes |
-| `packages/extension-sublime-merge` | `@viechang/extension-sublime-merge` | `1.6.0` | `1.6.0+dbq.1` | Open repository / file history in Sublime Merge | Upstream `1.6.0` source + patch script |
-| `packages/extension-spellchecker` | `@viechang/extension-spellchecker` | `1.0.8` | `1.0.8+dbq.1` | Spell checking in the editor | Upstream `1.0.8` source + patch script |
-| `packages/extension-univer` | `@viechang/extension-univer` | `1.0.0` | `1.0.0+dbq.1` | Spreadsheet extension built on Univer 1.7.0 (replaces Luckysheet) | Dubuqi Note original source |
-| `packages/extension-repl` | `@viechang/extension-repl` | `1.4.0` | `1.4.0+dbq.1` | Vue Repl / sandboxed Vue applets | Upstream `1.4.0` source + patch script |
+| `packages/extension-reveal-js` | `@viechang/extension-reveal-js` | `1.10.1` | `1.10.0+dbq.1` | Reveal.js presentations (auto split, auto fit, left/top alignment, reveal.js 6.0.2) | Upstream `1.10.0` source + Dubuqi changes |
+| `packages/extension-sublime-merge` | `@viechang/extension-sublime-merge` | `1.6.1` | `1.6.0+dbq.1` | Open repository / file history in Sublime Merge | Upstream `1.6.0` source + patch script |
+| `packages/extension-spellchecker` | `@viechang/extension-spellchecker` | `1.0.9` | `1.0.8+dbq.1` | Spell checking in the editor | Upstream `1.0.8` source + patch script |
+| `packages/extension-univer` | `@viechang/extension-univer` | `1.0.1` | `1.0.0+dbq.1` | Spreadsheet extension built on Univer 1.7.0 (replaces Luckysheet) | Dubuqi Note original source |
+| `packages/extension-repl` | `@viechang/extension-repl` | `1.4.1` | `1.4.0+dbq.1` | Vue Repl / sandboxed Vue applets | Upstream `1.4.0` source + patch script |
 
 Companion registry repository: [viechang/dubuqi-note-registry](https://github.com/viechang/dubuqi-note-registry) (`index.json` + GitHub Pages assets, npm package `@viechang/dubuqi-note-registry`, CDN: <https://registry.dubuqi.cn/>).
 

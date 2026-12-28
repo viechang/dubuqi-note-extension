@@ -43,7 +43,6 @@ jobs:
         env:
           DRY_RUN: ${{ inputs.dry_run }}
           TARGET: ${{ inputs.package }}
-          NPM_CONFIG_LOGLEVEL: verbose
         run: |
           set -euo pipefail
           mapfile -t dirs < <(find packages -mindepth 1 -maxdepth 1 -type d | sort)

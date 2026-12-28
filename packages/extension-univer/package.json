@@ -1,6 +1,6 @@
 {
   "name": "@viechang/extension-univer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "displayName": "Univer Sheets",
   "displayName_ZH-CN": "Univer 表格",
   "description": "Univer spreadsheet integration",
