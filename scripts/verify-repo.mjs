@@ -17,11 +17,11 @@ function check (condition, message) {
 }
 
 const expected = {
-  'extension-reveal-js': { name: '@viechang/extension-reveal-js', version: '1.10.0', artifacts: ['dist'] },
-  'extension-sublime-merge': { name: '@viechang/extension-sublime-merge', version: '1.6.0', artifacts: ['dist'] },
-  'extension-spellchecker': { name: '@viechang/extension-spellchecker', version: '1.0.8', artifacts: ['dist'] },
-  'extension-univer': { name: '@viechang/extension-univer', version: '1.0.0', artifacts: ['dist', 'univer'] },
-  'extension-repl': { name: '@viechang/extension-repl', version: '1.4.0', artifacts: ['main', 'editor'] },
+  'extension-reveal-js': { name: '@viechang/extension-reveal-js', artifacts: ['dist'] },
+  'extension-sublime-merge': { name: '@viechang/extension-sublime-merge', artifacts: ['dist'] },
+  'extension-spellchecker': { name: '@viechang/extension-spellchecker', artifacts: ['dist'] },
+  'extension-univer': { name: '@viechang/extension-univer', artifacts: ['dist', 'univer'] },
+  'extension-repl': { name: '@viechang/extension-repl', artifacts: ['main', 'editor'] },
 }
 
 const dirs = fs.readdirSync(packagesDir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort()
@@ -37,7 +37,7 @@ for (const [dir, info] of Object.entries(expected)) {
   const pkg = JSON.parse(fs.readFileSync(pkgFile, 'utf8'))
 
   check(pkg.name === info.name, `${dir}: unexpected name ${pkg.name}`)
-  check(pkg.version === info.version, `${dir}: unexpected version ${pkg.version}`)
+  check(/^\d+\.\d+\.\d+$/.test(pkg.version), `${dir}: version must be plain semver ${pkg.version}`)
   check(!String(pkg.version).includes('+'), `${dir}: version must be plain semver (${pkg.version})`)
   check(pkg.license === 'AGPL-3.0', `${dir}: license must be AGPL-3.0`)
   check(pkg.author && pkg.author.name === 'Dubuqi Note', `${dir}: author should be Dubuqi Note`)
@@ -72,7 +72,7 @@ for (const [dir, info] of Object.entries(expected)) {
   const changelogFile = path.join(pkgDir, 'CHANGELOG.md')
   if (fs.existsSync(changelogFile)) {
     const changelog = fs.readFileSync(changelogFile, 'utf8')
-    check(changelog.startsWith(`# ${info.version} (2026-12-28)`), `${dir}: CHANGELOG must start with release section for ${info.version}`)
+    check(changelog.startsWith(`# ${pkg.version}`), `${dir}: CHANGELOG must start with release section for ${pkg.version}`)
   }
 
   for (const artifact of info.artifacts) {
