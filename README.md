@@ -14,7 +14,7 @@ Standalone repository for the five built-in, default-disabled extensions shipped
 | `packages/extension-univer` | `@viechang/extension-univer` | `1.0.0` | `1.0.0+dbq.1` | Spreadsheet extension built on Univer 1.7.0 (replaces Luckysheet) | Dubuqi Note original source |
 | `packages/extension-repl` | `@viechang/extension-repl` | `1.4.0` | `1.4.0+dbq.1` | Vue Repl / sandboxed Vue applets | Upstream `1.4.0` source + patch script |
 
-Companion registry repository: [viechang/dubuqi-note-registry](https://github.com/viechang/dubuqi-note-registry) (`index.json` + GitHub Pages assets, npm package `@viechang/dubuqi-note-registry`).
+Companion registry repository: [viechang/dubuqi-note-registry](https://github.com/viechang/dubuqi-note-registry) (`index.json` + GitHub Pages assets, npm package `@viechang/dubuqi-note-registry`, CDN: <https://registry.dubuqi.cn/>).
 
 ## Relationship to Dubuqi Note built-in extensions
 

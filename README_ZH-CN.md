@@ -14,7 +14,7 @@ Dubuqi Note 内置但默认禁用的 5 个扩展的独立维护仓库：以自�
 | `packages/extension-univer` | `@viechang/extension-univer` | `1.0.0` | `1.0.0+dbq.1` | 基于 Univer 1.7.0 的表格扩展（替代 Luckysheet） | Dubuqi Note 自研源码 |
 | `packages/extension-repl` | `@viechang/extension-repl` | `1.4.0` | `1.4.0+dbq.1` | Vue Repl / Vue Applet 沙箱 | 上游 `1.4.0` 源码 + 补丁脚本 |
 
-配套注册表仓库：[viechang/dubuqi-note-registry](https://github.com/viechang/dubuqi-note-registry)（`index.json` + GitHub Pages 静态资源，npm 包 `@viechang/dubuqi-note-registry`）。
+配套注册表仓库：[viechang/dubuqi-note-registry](https://github.com/viechang/dubuqi-note-registry)（`index.json` + GitHub Pages 静态资源，npm 包 `@viechang/dubuqi-note-registry`，CDN：<https://registry.dubuqi.cn/>）。
 
 ## 与 Dubuqi Note 内置扩展的关系
 
