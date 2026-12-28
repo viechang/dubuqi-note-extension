@@ -1,0 +1,63 @@
+{
+  "name": "@viechang/extension-repl",
+  "version": "1.4.0",
+  "displayName": "Vue Repl",
+  "displayName_ZH-CN": "Vue Repl",
+  "description": "Build and run Vue interactive apps in Yank Note",
+  "description_ZH-CN": "在 Dubuqi Note 中构建并运行 Vue 交互式小工具",
+  "keywords": [],
+  "author": {
+    "name": "Dubuqi Note"
+  },
+  "license": "AGPL-3.0",
+  "homepage": "https://github.com/viechang/dubuqi-note-extension/tree/main/packages/extension-repl",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/viechang/dubuqi-note-extension.git",
+    "directory": "packages/extension-repl"
+  },
+  "main": "./main/index.js",
+  "icon": "./icon.svg",
+  "engines": {
+    "node": ">=18.20.2",
+    "yank-note": "^3.66.0"
+  },
+  "requirements": {
+    "premium": true
+  },
+  "files": [
+    "main",
+    "editor",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "UPSTREAM.md",
+    "icon.svg"
+  ],
+  "scripts": {
+    "build:main": "env NODE_ENV=production vite build --mode main",
+    "build:editor": "env NODE_ENV=production vite build --mode editor",
+    "build": "npm run build:main && npm run build:editor && node scripts/patch.mjs && node scripts/verify-dist.mjs",
+    "verify": "node scripts/verify-dist.mjs",
+    "prepublishOnly": "node scripts/verify-dist.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@vue/repl": "3.3.0",
+    "jszip": "3.10.1"
+  },
+  "devDependencies": {
+    "@types/node": "17.0.45",
+    "@vitejs/plugin-vue": "4.6.2",
+    "@yank-note/runtime-api": "3.82.1",
+    "rollup-plugin-copy": "3.5.0",
+    "sass": "1.56.1",
+    "terser": "5.26.0",
+    "typescript": "4.6.4",
+    "vite": "3.2.3",
+    "vue": "3.4.10",
+    "vue-tsc": "0.34.11"
+  }
+}

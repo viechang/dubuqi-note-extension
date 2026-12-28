@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Repl</title>
+    <meta charset="UTF-8" />
+    <style>
+      html, body {
+        padding: 0;
+        margin: 0;
+      }
+
+      body iframe {
+        display: block;
+      }
+
+      .msg {
+        position: fixed;
+        bottom: 0 !important;
+        z-index: 9999;
+        margin-bottom: 0 !important;
+        max-height: calc(100% - 14px) !important;
+        transition: none !important;
+      }
+
+      button.dismiss {
+        border: none
+      }
+    </style>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+
+  <body>
+    <div id="app" style="height:100vh"></div>
+    <script>
+      // use relative path to assets
+      window.ctx = (window.opener || window.parent || window).ctx
+    </script>
+    <script src="./runtime-data-url.js"></script>
+    <script type="text/javascript" src="./index.js"></script>
+    <script>
+      // /* Dubuqi Note Vue Repl sandbox patch */
+      // The SFC preview is cross-origin to this trusted editor page. Only the
+      // two presentation messages below are accepted from that child frame.
+      (() => {
+        const getPreviewFrame = () => document.querySelector('.iframe-container>iframe')
+        window.addEventListener('message', event => {
+          const frame = getPreviewFrame()
+          if (!frame || event.source !== frame.contentWindow || event.origin !== 'null') return
+          const data = event.data
+          if (!data || data.action !== 'yn-toast') return
+          const type = data.type === 'warning' ? 'warning' : 'info'
+          const content = String(data.content == null ? '' : data.content).slice(0, 2000)
+          const timeout = typeof data.timeout === 'number' && Number.isFinite(data.timeout) ? Math.min(10000, Math.max(0, data.timeout)) : undefined
+          window.ctx.ui.useToast().show(type, content, timeout)
+        })
+      })()
+    </script>
+  </body>
+</html>

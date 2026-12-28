@@ -1,0 +1,65 @@
+{
+  "name": "@viechang/extension-univer",
+  "version": "1.0.0",
+  "displayName": "Univer Sheets",
+  "displayName_ZH-CN": "Univer 表格",
+  "description": "Univer spreadsheet integration",
+  "description_ZH-CN": "Univer 表格集成",
+  "author": {
+    "name": "Dubuqi Note"
+  },
+  "license": "AGPL-3.0",
+  "homepage": "https://github.com/viechang/dubuqi-note-extension/tree/main/packages/extension-univer",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/viechang/dubuqi-note-extension.git",
+    "directory": "packages/extension-univer"
+  },
+  "main": "./dist/index.js",
+  "style": "./dist/style.css",
+  "icon": "./icon.png",
+  "engines": {
+    "node": ">=18.20.2",
+    "yank-note": "^3.29.0"
+  },
+  "files": [
+    "dist",
+    "univer",
+    "THIRD_PARTY_NOTICES.md",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "UPSTREAM.md",
+    "icon.png"
+  ],
+  "scripts": {
+    "build": "node build.mjs && node scripts/verify-dist.mjs",
+    "verify": "node scripts/verify-dist.mjs",
+    "prepublishOnly": "node scripts/verify-dist.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@univerjs/core": "1.7.0",
+    "@univerjs/docs": "1.7.0",
+    "@univerjs/engine-formula": "1.7.0",
+    "@univerjs/preset-sheets-conditional-formatting": "1.7.0",
+    "@univerjs/preset-sheets-core": "1.7.0",
+    "@univerjs/preset-sheets-data-validation": "1.7.0",
+    "@univerjs/preset-sheets-drawing": "1.7.0",
+    "@univerjs/preset-sheets-filter": "1.7.0",
+    "@univerjs/preset-sheets-find-replace": "1.7.0",
+    "@univerjs/preset-sheets-hyper-link": "1.7.0",
+    "@univerjs/preset-sheets-note": "1.7.0",
+    "@univerjs/preset-sheets-sort": "1.7.0",
+    "@univerjs/preset-sheets-table": "1.7.0",
+    "@univerjs/presets": "1.7.0",
+    "@univerjs/sheets": "1.7.0",
+    "@univerjs/sheets-formula": "1.7.0",
+    "esbuild": "0.28.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "rxjs": "7.8.2"
+  }
+}

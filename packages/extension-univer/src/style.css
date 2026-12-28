@@ -1,0 +1,19 @@
+.markdown-view .markdown-body .univer-sheet-wrapper .univer-sheet-action {
+  position: absolute;
+  right: 10px;
+  top: 3px;
+  z-index: 1;
+  display: flex;
+  gap: var(--m-space-2);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.markdown-view .markdown-body .univer-sheet-wrapper:hover .univer-sheet-action {
+  opacity: 1;
+}
+
+.univer-custom-editor {
+  width: 100%;
+  height: 100%;
+}

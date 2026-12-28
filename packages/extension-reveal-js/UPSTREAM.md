@@ -1,0 +1,21 @@
+# Upstream
+
+- Upstream repository: https://github.com/purocean/yank-note-extension
+- Upstream package: `@yank-note/extension-reveal-js`
+- Upstream version: `1.10.0`
+- Upstream tag/commit: `extension-reveal-js-1.10.0` (`e029d3908e46e4ee8534007fdd0bc5206c6d6d7b`)
+- Dubuqi Note baseline: `3.93.261203`（内置版本 `1.10.0+dbq.1`）
+- Dubuqi modifications（本包 `src/` 为上游源码 + 以下改动重建，非快照）:
+  - 普通 Markdown 文档无需 `::: section`，按标题层级自动分页（`revealJsOpts.autoSplitLevel` 可指定最深分页层级或设为 `false` 关闭；默认在 H2～H6 中选择使单页平均内容量不超过约 1400 字的最深层级，单页仍超过约 1100 字时按顶层内容块再拆）。
+  - 每页按实测内容高度/宽度自动缩放字号（`revealJsOpts.autoFit: false` 可关闭），新增 `fitAutoFontSize`。
+  - 默认左对齐、顶部对齐（`center: false` + `.reveal .slides { text-align: left }`），可用 `customStyle` 覆盖。
+  - 修复 `::: section` 之外的顶层内容叠在幻灯片上的问题（非 section 节点包成独立页）。
+  - 修复预览器在 `Reveal.initialize()` 完成前收到刷新时 `Reveal.slide(undefined, ...)` 抛 `TypeError` 的竞态（`isReady` 判断 + 待渲染内容缓存 + 预览器 `ready`/`pendingRender` 状态）。
+  - 修复独立 HTML 导出标题转义不完整的问题（`escapeHtml`）；导出页默认 `center: false` 并包含默认左对齐样式。
+  - 升级 reveal.js 到 `6.0.2`，同步更新插件脚本路径（`dist/plugin/highlight.js`、`dist/plugin/math.js`）与资源拷贝目标。
+- Build notes:
+  - 上游源码 + 上述改动，包名改为 `@viechang/extension-reveal-js` 后由 vite 重新构建。
+  - `devDependencies` 按上游 lockfile 解析版本锁定（`@yank-note/runtime-api` 使用 npm 上的同版本 `3.87.0` 代替上游 workspace 链接，`reveal.js` 升级为 `6.0.2`）；构建脚本只执行 `vite build`，不包含 `vue-tsc` 类型检查。
+  - `dist/` 已随仓库提交，可直接 `npm publish`；修改源码后执行 `pnpm --filter @viechang/extension-reveal-js build` 重建。
+- This package is a community/self-maintained republication by `viechang`, not an official Yank Note extension.
+- License: AGPL-3.0（见 `LICENSE`）；上游版权与许可保持不变。

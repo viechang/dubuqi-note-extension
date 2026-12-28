@@ -1,0 +1,294 @@
+html,
+body {
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+.univer-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--g-surface-elev, #fff);
+  color: var(--g-text-primary, #24292f);
+  font-family: var(--g-font-family-ui, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  font-size: var(--m-fs-small, 13px);
+}
+
+.univer-info-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2, 4px);
+  min-height: calc(var(--m-btn-h-sm, 26px) + var(--m-space-2, 4px));
+  padding: 0 var(--m-space-3, 8px);
+  border-bottom: var(--m-hairline, 1px) solid var(--g-border-subtle, #d0d7de);
+  background: var(--g-surface-sunken, #f6f8fa);
+  font-family: var(--g-font-family-ui, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  font-size: var(--m-fs-small, 13px);
+  line-height: var(--m-lh-caption, 16px);
+  color: var(--g-text-secondary, #57606a);
+  flex: 0 0 auto;
+  user-select: none;
+}
+
+.univer-info-bar[hidden] {
+  display: none;
+}
+
+.univer-info-title {
+  font-size: var(--m-fs-small, 13px);
+  font-weight: 500;
+  color: var(--g-text-primary, #222);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 45%;
+  flex: 0 1 auto;
+}
+
+.univer-save-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--m-space-2, 4px);
+  flex: 0 0 auto;
+}
+
+/* 复刻宿主 button.btn（Secondary 小尺寸）规范：--m-btn-h-sm 高、--m-fs-caption 字、--m-radius-control 圆角 */
+.univer-shell .univer-save-slot button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-half-3, 6px);
+  height: var(--m-btn-h-sm, 26px);
+  padding: 0 var(--m-space-3, 8px);
+  margin: 0;
+  border: var(--m-hairline, 1px) solid var(--g-border-default, rgba(128, 128, 128, 0.2));
+  border-radius: var(--m-radius-control, 6px);
+  background-color: var(--g-surface-sunken, #f6f8fa);
+  color: var(--g-text-primary, #24292f);
+  font-family: inherit;
+  font-size: var(--m-fs-caption, 12px);
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  white-space: nowrap;
+  transition: background-color var(--m-dur-fast) ease-in-out, border-color var(--m-dur-fast) ease-in-out, color var(--m-dur-fast) ease-in-out;
+}
+
+.univer-shell .univer-save-slot button:hover:not(:disabled) {
+  background-color: var(--g-surface-hover, rgba(128, 128, 128, 0.08));
+  border-color: var(--g-border-strong, rgba(128, 128, 128, 0.32));
+}
+
+.univer-shell .univer-save-slot button:focus-visible {
+  outline: 2px solid var(--g-color-accent, #0969da);
+  outline-offset: 1px;
+}
+
+/* Primary：每窗 1 个实心主按钮（保存） */
+.univer-shell .univer-save-slot button.primary {
+  background-color: var(--g-color-accent-solid, #0969da);
+  border-color: transparent;
+  color: var(--g-color-on-accent, #ffffff);
+}
+
+.univer-shell .univer-save-slot button.primary:hover:not(:disabled) {
+  background-color: var(--g-color-accent-hover, #0550ae);
+  border-color: transparent;
+}
+
+.univer-status {
+  color: var(--g-text-tertiary, #57606a);
+  font-size: var(--m-fs-caption, 12px);
+  line-height: var(--m-lh-caption, 16px);
+  white-space: nowrap;
+}
+
+.univer-path {
+  margin-left: auto;
+  color: var(--g-text-tertiary, #57606a);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.univer-root {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.univer-root > .univer-relative {
+  width: 100%;
+  height: 100%;
+}
+
+.univer-error {
+  padding: 16px;
+  color: #cf222e;
+  font-family: monospace;
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.univer-image-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.univer-image-layer img {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+}
+
+.univer-chart-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.univer-chart-card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+  min-height: 120px;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+.univer-shell[data-theme='dark'] .univer-chart-card {
+  border-color: #3c3c3c;
+  background: #252526;
+}
+
+.univer-chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 8px;
+  border-bottom: 1px solid #d0d7de;
+  background: #f6f8fa;
+  font-size: 12px;
+  color: #24292f;
+  flex: 0 0 auto;
+}
+
+.univer-shell[data-theme='dark'] .univer-chart-header {
+  border-bottom-color: #3c3c3c;
+  background: #2d2d2d;
+  color: #e6e6e6;
+}
+
+.univer-chart-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.univer-chart-delete {
+  border: 0;
+  background: transparent;
+  color: #57606a;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 2px;
+}
+
+.univer-chart-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px;
+}
+
+.univer-chart-body svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.univer-chart-dialog {
+  position: absolute;
+  top: 48px;
+  left: 50%;
+  z-index: 20;
+  width: 280px;
+  transform: translateX(-50%);
+  padding: 12px;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  color: #24292f;
+  font-size: 13px;
+}
+
+.univer-shell[data-theme='dark'] .univer-chart-dialog {
+  border-color: #3c3c3c;
+  background: #252526;
+  color: #e6e6e6;
+}
+
+.univer-chart-dialog label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.univer-chart-dialog input,
+.univer-chart-dialog select {
+  padding: 4px 6px;
+  border: 1px solid #d0d7de;
+  border-radius: 4px;
+  background: inherit;
+  color: inherit;
+}
+
+.univer-chart-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.univer-chart-dialog-actions button {
+  border: 1px solid #d0d7de;
+  border-radius: 4px;
+  background: #f6f8fa;
+  color: inherit;
+  cursor: pointer;
+  padding: 4px 10px;
+}
+
+.univer-chart-dialog-actions button.primary {
+  border-color: #0969da;
+  background: #0969da;
+  color: #fff;
+}
+
+.univer-chart-dialog-error {
+  margin-top: 6px;
+  color: #cf222e;
+  font-size: 12px;
+}

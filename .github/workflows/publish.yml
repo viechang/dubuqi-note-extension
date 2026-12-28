@@ -1,0 +1,67 @@
+name: Publish Extensions
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "packages/ 下的目录名（如 extension-spellchecker）；留空则检查全部"
+        required: false
+        default: ""
+      dry_run:
+        description: "只执行 npm publish --dry-run"
+        type: boolean
+        default: false
+  push:
+    tags:
+      - "extension-*-v*"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - run: npm install -g npm@latest
+
+      # 使用 npm OIDC trusted publishing：在 npmjs.com 为每个包配置
+      # Settings -> Publishing access -> Trusted Publisher（GitHub Actions，
+      # owner=viechang，repo=dubuqi-note-extension，workflow=publish.yml）。
+      # 若改用 NPM_TOKEN，请在此处补充 env: NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}。
+      - name: Publish packages
+        shell: bash
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          TARGET: ${{ inputs.package }}
+        run: |
+          set -euo pipefail
+          mapfile -t dirs < <(find packages -mindepth 1 -maxdepth 1 -type d | sort)
+          for dir in "${dirs[@]}"; do
+            name="$(basename "$dir")"
+            if [[ -n "$TARGET" && "$name" != "$TARGET" ]]; then
+              continue
+            fi
+            pkg="$(node -p "require('./$dir/package.json').name")"
+            ver="$(node -p "require('./$dir/package.json').version")"
+            if [[ "$ver" == *"+"* ]]; then
+              echo "Invalid npm version (build metadata not allowed): $pkg@$ver" >&2
+              exit 1
+            fi
+            if npm view "$pkg@$ver" version >/dev/null 2>&1; then
+              echo "Skip $pkg@$ver (already published)"
+              continue
+            fi
+            if [[ "$DRY_RUN" == "true" ]]; then
+              (cd "$dir" && npm publish --dry-run --access public)
+            else
+              (cd "$dir" && npm publish --access public --provenance)
+            fi
+          done

@@ -1,0 +1,62 @@
+{
+  "name": "@viechang/extension-spellchecker",
+  "version": "1.0.8",
+  "displayName": "Spell Checker",
+  "displayName_ZH-CN": "拼写检查",
+  "description": "Check spelling in the editor",
+  "description_ZH-CN": "检查编辑器中的拼写",
+  "author": {
+    "name": "Dubuqi Note"
+  },
+  "license": "AGPL-3.0",
+  "homepage": "https://github.com/viechang/dubuqi-note-extension/tree/main/packages/extension-spellchecker",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/viechang/dubuqi-note-extension.git",
+    "directory": "packages/extension-spellchecker"
+  },
+  "main": "./dist/index.js",
+  "icon": "./icon.svg",
+  "engines": {
+    "node": ">=18.20.2",
+    "yank-note": "^3.79.0"
+  },
+  "requirements": {
+    "premium": false
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "UPSTREAM.md",
+    "icon.svg"
+  ],
+  "scripts": {
+    "build": "vite build && node scripts/patch.mjs && node scripts/verify-dist.mjs",
+    "verify": "node scripts/verify-dist.mjs",
+    "prepublishOnly": "node scripts/verify-dist.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@types/typo-js": "1.2.2",
+    "dictionary-en": "4.0.0",
+    "hunspell-asm": "4.0.2",
+    "jsonrpc-bridge": "0.0.4",
+    "monaco-spellchecker": "0.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "17.0.45",
+    "@vitejs/plugin-vue": "3.2.0",
+    "@yank-note/runtime-api": "3.82.1",
+    "rollup-plugin-copy": "3.5.0",
+    "sass": "1.56.1",
+    "terser": "5.26.0",
+    "typescript": "5.7.2",
+    "vite": "3.2.3",
+    "vue": "3.4.10",
+    "vue-tsc": "0.34.11"
+  }
+}
