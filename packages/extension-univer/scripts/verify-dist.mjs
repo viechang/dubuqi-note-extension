@@ -45,7 +45,10 @@ if (fs.existsSync(entry)) {
 if (fs.existsSync(runtime)) {
   const size = fs.statSync(runtime).size
   check(size > 10 * 1024 * 1024, `univer/runtime.js unexpectedly small: ${size}`)
-  check(!fs.readFileSync(runtime, 'utf8').includes('@yank-note/extension-univer'), 'old extension id remains in univer/runtime.js')
+  const runtimeSource = fs.readFileSync(runtime, 'utf8')
+  check(!runtimeSource.includes('@yank-note/extension-univer'), 'old extension id remains in univer/runtime.js')
+  check(!/(?:add|remove)EventListener\(["']unload["']/.test(runtimeSource), 'unload listener remains in univer/runtime.js')
+  check(/(?:add|remove)EventListener\(["']pagehide["']/.test(runtimeSource), 'pagehide listener missing in univer/runtime.js')
 }
 if (fs.existsSync(path.join(root, 'src', 'shared', 'types.ts'))) {
   const types = fs.readFileSync(path.join(root, 'src', 'shared', 'types.ts'), 'utf8')

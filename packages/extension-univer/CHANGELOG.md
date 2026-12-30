@@ -1,3 +1,10 @@
+# 1.0.2 (2026-12-30)
+
+### Release
+
+* 兼容 Electron 46：构建时将 Univer `@univerjs/ui` 关闭服务的 `unload` 监听迁移为 `pagehide`，避免 `--url-mode=dev/prod` 的 http 页面下关闭回调失效
+* 产物校验新增 `unload` / `pagehide` 监听断言
+
 # 1.0.1 (2026-12-28)
 
 ### Release

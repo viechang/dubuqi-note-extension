@@ -9,6 +9,7 @@
 - Build notes:
   - `build.mjs` 使用 esbuild `0.28.2` 构建 `dist/index.js`、`dist/style.css`、`univer/runtime.js`、`univer/runtime.css`。
   - 依赖版本与 Dubuqi Note 主仓一致并精确锁定；构建脚本不包含 `vue-tsc` 类型检查。
+  - 构建期把 `@univerjs/ui` 关闭服务的 `unload` 监听迁移为 `pagehide`，适配 Electron 46 默认停用 http(s) 页面 `unload` 的行为。
   - 构建产物已随仓库提交，可直接 `npm publish`；修改源码后执行 `pnpm --filter @viechang/extension-univer build` 重建。
 - This package is a community/self-maintained republication by `viechang`, not an official Yank Note extension.
 - License: AGPL-3.0（见 `LICENSE`）。
