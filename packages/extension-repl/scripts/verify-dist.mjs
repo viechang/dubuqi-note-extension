@@ -54,6 +54,7 @@ if (fs.existsSync(mainJs)) {
   check(source.includes('@viechang/extension-repl'), 'new extension id missing in main/index.js')
   check(source.includes(marker), 'sandbox patch marker missing in main/index.js')
   check(source.includes('/* yn-repl-applet:start */'), 'applet renderer block missing in main/index.js')
+  check(!source.includes('$$t('), 'removed i18n $$t API must not remain in main/index.js')
 }
 if (fs.existsSync(editorJs)) {
   const source = fs.readFileSync(editorJs, 'utf8')

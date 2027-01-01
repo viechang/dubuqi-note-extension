@@ -28,7 +28,16 @@ export function getOpts () {
 const DEFAULT_STYLE_ID = 'reveal-dubuqi-default-style'
 const DEFAULT_STYLE_TEXT = '.reveal .slides { text-align: left; }'
 
-export function buildHTML (theme: string, init = true) {
+/**
+ * 构建 Reveal 嵌入页 HTML。
+ *
+ * P3 严格 CSP 约束（`script-src 'self'` 且无 `unsafe-inline`）：
+ * - 只保留同源外链脚本，不含任何内联 `<script>` 或内联事件属性；
+ * - 不加载 Reveal 官方 math 插件（其默认从 jsdelivr CDN 动态拉 KaTeX/MathJax，会被 `script-src 'self'` 拦截）。
+ *   公式已由内核 Markdown KaTeX 预渲染为 `.katex` HTML，随 `getContentHtml()` 一并进入幻灯片；
+ * - 初始化由父窗口统一调 `processReveal` 完成（预览与演示/新窗口共用一条初始化链）。
+ */
+export function buildHTML (theme: string) {
   const baseUrl = getExtensionBasePath(extensionId)
 
   return `
@@ -44,8 +53,6 @@ export function buildHTML (theme: string, init = true) {
 
         <script src="${baseUrl}/dist/reveal.js"></script>
         <script src="${baseUrl}/dist/plugin/highlight.js"></script>
-        <script src="${baseUrl}/dist/plugin/math.js"></script>
-        ${init ? '<script> initReveal() </script>' : ''}
       `
 }
 
@@ -352,14 +359,12 @@ export async function buildStandaloneHTML () {
     highlightCss,
     revealJs,
     highlightJs,
-    mathJs,
   ] = await Promise.all([
     readAssetText('dist/reset.css'),
     readAssetText('dist/reveal.css'),
     readAssetText('dist/plugin/highlight/monokai.css'),
     readAssetText('dist/reveal.js'),
     readAssetText('dist/plugin/highlight.js'),
-    readAssetText('dist/plugin/math.js'),
   ])
 
   const revealOpts = {
@@ -416,11 +421,8 @@ ${escapeScript(revealJs)}
 ${escapeScript(highlightJs)}
   </script>
   <script>
-${escapeScript(mathJs)}
-  </script>
-  <script>
     const revealOptions = ${escapeScript(revealOptsJson)};
-    revealOptions.plugins = [RevealHighlight, RevealMath.KaTeX];
+    revealOptions.plugins = [RevealHighlight];
     Reveal.initialize(revealOptions);
   </script>
 </body>
@@ -451,14 +453,13 @@ export async function processReveal (win: Window, opts: Record<string, any>, con
     renderSlidesInWindow(win, opts, content)
 
     const RevealHighlight = (win.window as any).RevealHighlight
-    const RevealMath = (win.window as any).RevealMath
     await Reveal.initialize({
       hash: true,
       controls: true,
       center: false,
       ...opts,
-      // Learn about plugins: https://revealjs.com/plugins/
-      plugins: [typeof RevealHighlight === 'function' ? RevealHighlight : undefined, RevealMath?.KaTeX].filter(Boolean)
+      // 仅使用本地打包的 highlight 插件；不加载 math 插件避免从 CDN 拉脚本/CSS（公式已由内核 KaTeX 预渲染）。
+      plugins: [typeof RevealHighlight === 'function' ? RevealHighlight : undefined].filter(Boolean)
     })
 
     const style = win.window.document.createElement('style')
@@ -537,29 +538,63 @@ export async function present (print = false) {
 
   const contentPromise = getContentHtml(print)
 
-  const win = ctx.env.openWindow(url.toString(), '_blank', { alwaysOnTop: false })
+  const win = ctx.env.openWindow(url.toString(), '_blank', { alwaysOnTop: false }) as Window | null
   if (!win) {
     throw new Error('Failed to open window')
   }
 
-  (win.window as any).initReveal = async () => {
+  // 父窗口统一驱动初始化：等待子文档加载完成且外链 reveal.js / highlight.js 与幻灯片容器均已就绪。
+  // 不再向子窗口注入 window.initReveal 全局函数，也不依赖内联 <script>（严格 CSP 会拦截内联脚本）。
+  const waitWindowReady = async () => {
+    const start = Date.now()
+    while (Date.now() - start < 20000) {
+      if (win.closed) {
+        throw new Error('Reveal window closed before initialization')
+      }
+      try {
+        const doc = win.document
+        const childWin = win as unknown as Record<string, any>
+        if (
+          doc &&
+          doc.readyState === 'complete' &&
+          childWin.Reveal &&
+          typeof childWin.Reveal.initialize === 'function' &&
+          typeof childWin.RevealHighlight === 'function' &&
+          doc.getElementById('reveal-slides')
+        ) {
+          return
+        }
+      } catch {
+        // 子窗口导航切换期间短暂不可访问时忽略，稍后重试。
+      }
+      await new Promise(resolve => setTimeout(resolve, 100))
+    }
+    throw new Error('Timeout waiting for Reveal window readiness')
+  }
+
+  const doPrint = () => {
+    setTimeout(() => {
+      if (!win.closed) {
+        win.window.print()
+      }
+    }, 1500)
+  }
+
+  try {
+    await waitWindowReady()
     await processReveal(win, opts, contentPromise, true)
-
     if (print) {
-      setTimeout(() => win.window.print(), 1500)
+      doPrint()
+    }
+  } catch (error) {
+    logger.error('failed to initialize reveal window', error)
+    if (!(win as unknown as { closed?: boolean }).closed) {
+      ctx.ui.useToast().show('warning', String(error instanceof Error ? error.message : error), 5000)
     }
   }
 
-  (win.window as any).updateReveal = async (contentHtml: string) => {
-    await processReveal(win, opts, contentHtml, false)
-
-    if (print) {
-      setTimeout(() => win.window.print(), 1500)
-    }
-  }
-
-  const refreshContent = async ({ doc }) => {
-    if (!win || !win.window) {
+  const refreshContent = async ({ doc }: { doc: Parameters<typeof ctx.doc.toUri>[0] }) => {
+    if (win.closed) {
       logger.debug('remove hook')
       ctx.removeHook('DOC_SAVED', refreshContent)
       return
@@ -567,9 +602,17 @@ export async function present (print = false) {
 
     if (ctx.doc.toUri(doc) === fileUri) {
       logger.debug('refresh content', fileUri)
-      ;(win.window as any).updateReveal(await getContentHtml())
+      try {
+        await processReveal(win, opts, await getContentHtml(), false)
+        if (print) {
+          doPrint()
+        }
+      } catch (error) {
+        logger.error('failed to refresh reveal window', error)
+      }
     }
   }
 
   ctx.registerHook('DOC_SAVED', refreshContent)
+  return win
 }

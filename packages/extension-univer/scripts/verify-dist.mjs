@@ -41,14 +41,17 @@ if (fs.existsSync(entry)) {
   const source = fs.readFileSync(entry, 'utf8')
   check(!source.includes('@yank-note/extension-univer'), 'old extension id remains in dist/index.js')
   check(source.includes('@viechang/extension-univer'), 'new extension id missing in dist/index.js')
+  check(source.includes('application/json') && source.includes('univer-embed-config'), 'embed config must use application/json script block (P3 strict script-src)')
+  check(!source.includes('<script>window.__UNIVER_EMBED_CONFIG__'), 'executable inline config script remains in dist/index.js')
 }
 if (fs.existsSync(runtime)) {
   const size = fs.statSync(runtime).size
   check(size > 10 * 1024 * 1024, `univer/runtime.js unexpectedly small: ${size}`)
-  const runtimeSource = fs.readFileSync(runtime, 'utf8')
-  check(!runtimeSource.includes('@yank-note/extension-univer'), 'old extension id remains in univer/runtime.js')
-  check(!/(?:add|remove)EventListener\(["']unload["']/.test(runtimeSource), 'unload listener remains in univer/runtime.js')
-  check(/(?:add|remove)EventListener\(["']pagehide["']/.test(runtimeSource), 'pagehide listener missing in univer/runtime.js')
+  const runtimeSource = fs.readFileSync(runtime, "utf8")
+  check(!runtimeSource.includes("@yank-note/extension-univer"), "old extension id remains in univer/runtime.js")
+  check(!/(?:add|remove)EventListener\(["']unload["']/.test(runtimeSource), "unload listener remains in univer/runtime.js")
+  check(/(?:add|remove)EventListener\(["']pagehide["']/.test(runtimeSource), "pagehide listener missing in univer/runtime.js")
+  check(runtimeSource.includes("univer-embed-config"), "runtime does not read univer-embed-config JSON block")
 }
 if (fs.existsSync(path.join(root, 'src', 'shared', 'types.ts'))) {
   const types = fs.readFileSync(path.join(root, 'src', 'shared', 'types.ts'), 'utf8')

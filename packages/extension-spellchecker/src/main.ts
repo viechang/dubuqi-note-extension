@@ -66,23 +66,23 @@ registerPlugin({
         }
 
         schema.properties[settingKeyDicName] = {
-          title: i18n.$$t('setting-dictionary'),
+          title: i18n.t('setting-dictionary'),
           type: 'string',
           enum: [],
           options: {
             enum_titles: [],
             inputAttributes: {}
           },
-          description: i18n.$$t('setting-dictionary-desc', ''),
+          description: i18n.t('setting-dictionary-desc', ''),
           defaultValue: defaultDicName,
           group: 'plugin',
           required: true,
         }
 
         schema.properties[settingKeyWordRegex] = {
-          title: i18n.$$t('setting-word-regex'),
+          title: i18n.t('setting-word-regex'),
           type: 'string',
-          description: i18n.$$t('setting-word-regex-desc'),
+          description: i18n.t('setting-word-regex-desc'),
           options: {},
           defaultValue: defaultWordRegex,
           group: 'plugin',

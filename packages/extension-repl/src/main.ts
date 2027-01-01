@@ -124,7 +124,7 @@ registerPlugin({
         types: [
           {
             id: 'repl-vueapp',
-            displayName: i18n.$$t('vue-file'),
+            displayName: i18n.t('vue-file'),
             extension: ['.vueapp.zip'] as [FileTypes],
             buildNewContent: async () => {
               return (await fetch(getEditorPath('vue-project.zip'))).blob()

@@ -17,11 +17,27 @@ function check (condition, message) {
 }
 
 const expected = {
+  'extension-background': { name: '@viechang/extension-background', artifacts: ['dist'], license: 'MIT', authorName: 'Mirion' },
+  'extension-drawio': { name: '@viechang/extension-drawio', artifacts: ['main', 'editor'] },
+  'extension-excalidraw': { name: '@viechang/extension-excalidraw', artifacts: ['main', 'editor'] },
+  'extension-git-push': { name: '@viechang/extension-git-push', artifacts: ['dist'] },
+  'extension-kroki': { name: '@viechang/extension-kroki', artifacts: ['dist'] },
+  'extension-markmap': { name: '@viechang/extension-markmap', artifacts: ['dist'] },
+  'extension-milkdown': { name: '@viechang/extension-milkdown', artifacts: ['main', 'editor'] },
+  'extension-openai': { name: '@viechang/extension-openai', artifacts: ['dist'] },
   'extension-reveal-js': { name: '@viechang/extension-reveal-js', artifacts: ['dist'] },
   'extension-sublime-merge': { name: '@viechang/extension-sublime-merge', artifacts: ['dist'] },
   'extension-spellchecker': { name: '@viechang/extension-spellchecker', artifacts: ['dist'] },
   'extension-univer': { name: '@viechang/extension-univer', artifacts: ['dist', 'univer'] },
   'extension-repl': { name: '@viechang/extension-repl', artifacts: ['main', 'editor'] },
+  'extension-snippet': { name: '@viechang/extension-snippet', artifacts: ['dist'], license: 'MIT', authorName: 'zhyipeng' },
+}
+
+// extension-drawio 的静态子站不入 git（由纯 Node 脚本从上游 npm tarball 固定 sha512 拉取），校验前确保已就绪。
+try {
+  execFileSync(process.execPath, [path.join(packagesDir, 'extension-drawio', 'scripts', 'prepare-assets.mjs')], { stdio: 'inherit' })
+} catch (error) {
+  errors.push(`extension-drawio prepare-assets failed: ${String(error.message || error)}`)
 }
 
 const dirs = fs.readdirSync(packagesDir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort()
@@ -39,8 +55,8 @@ for (const [dir, info] of Object.entries(expected)) {
   check(pkg.name === info.name, `${dir}: unexpected name ${pkg.name}`)
   check(/^\d+\.\d+\.\d+$/.test(pkg.version), `${dir}: version must be plain semver ${pkg.version}`)
   check(!String(pkg.version).includes('+'), `${dir}: version must be plain semver (${pkg.version})`)
-  check(pkg.license === 'AGPL-3.0', `${dir}: license must be AGPL-3.0`)
-  check(pkg.author && pkg.author.name === 'Dubuqi Note', `${dir}: author should be Dubuqi Note`)
+  check(pkg.license === (info.license || 'AGPL-3.0'), `${dir}: license must be ${info.license || 'AGPL-3.0'}`)
+  check(pkg.author && pkg.author.name === (info.authorName || 'Dubuqi Note'), `${dir}: author should be ${info.authorName || 'Dubuqi Note'}`)
   check(pkg.engines && typeof pkg.engines['yank-note'] === 'string', `${dir}: engines['yank-note'] missing`)
   check(!('origin' in pkg), `${dir}: origin must be removed from package.json`)
   check(!('dist' in pkg), `${dir}: dist must be removed from package.json`)
@@ -107,7 +123,7 @@ for (const [dir, info] of Object.entries(expected)) {
 
 // scan tracked text files for private paths / secrets
 const textExt = /\.(js|mjs|cjs|ts|vue|json|md|yml|yaml|html|css|svg|txt|sh)$/
-const skipDirs = new Set(['node_modules', '.git'])
+const skipDirs = new Set(['node_modules', '.git', 'drawio'])
 const skipFiles = new Set([path.join('scripts', 'verify-repo.mjs')])
 function scanPrivate (dirPath) {
   for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {

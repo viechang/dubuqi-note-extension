@@ -49,6 +49,8 @@ if (fs.existsSync(entry)) {
   check(source.includes('@viechang/extension-spellchecker'), 'new extension id missing in dist/index.js')
   check(!source.includes('api.rpc'), 'api.rpc remains in dist/index.js')
   check(source.includes('extension.getUserDataPath()'), 'bridge patch missing in dist/index.js')
+  check(!source.includes('$$t('), 'removed i18n $$t API must not remain in dist/index.js')
+  check(!source.includes('javascript:'), 'javascript: URL must not remain in spellchecker entry')
 }
 
 if (pkg.name !== '@viechang/extension-spellchecker') errors.push(`unexpected package name: ${pkg.name}`)

@@ -61,6 +61,10 @@ jobs:
               echo "Skip $pkg@$ver (already published)"
               continue
             fi
+            # extension-drawio 的 154MB 静态子站来自上游 npm 包（sha512 固定校验），不入 git，发布前用纯 Node 脚本拉取。
+            if [[ "$name" == "extension-drawio" ]]; then
+              node "$dir/scripts/prepare-assets.mjs"
+            fi
             if [[ "$DRY_RUN" == "true" ]]; then
               (cd "$dir" && npm publish --dry-run --access public)
             else

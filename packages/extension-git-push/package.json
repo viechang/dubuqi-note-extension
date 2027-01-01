@@ -1,0 +1,51 @@
+{
+  "name": "@viechang/extension-git-push",
+  "version": "1.5.1",
+  "displayName": "Git Push",
+  "description": "Run Git commit and push to remote repository.",
+  "displayName_ZH-CN": "Git 推送",
+  "description_ZH-CN": "运行 Git 提交并推送到远程仓库。",
+  "author": {
+    "name": "Dubuqi Note"
+  },
+  "license": "AGPL-3.0",
+  "homepage": "https://github.com/viechang/dubuqi-note-extension/tree/main/packages/extension-git-push",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/viechang/dubuqi-note-extension.git",
+    "directory": "packages/extension-git-push"
+  },
+  "main": "./dist/index.js",
+  "icon": "./icon.png",
+  "engines": {
+    "node": ">=18.20.2",
+    "yank-note": "^3.66.0"
+  },
+  "requirements": {
+    "terminal": true
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "UPSTREAM.md",
+    "icon.png"
+  ],
+  "scripts": {
+    "build": "vite build && node scripts/post-build.mjs && node scripts/verify-dist.mjs",
+    "verify": "node scripts/verify-dist.mjs",
+    "prepublishOnly": "node scripts/verify-dist.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@types/node": "17.0.45",
+    "@vitejs/plugin-vue": "3.2.0",
+    "@yank-note/runtime-api": "3.87.0",
+    "typescript": "4.9.5",
+    "vite": "3.2.11",
+    "vue": "3.5.32"
+  }
+}

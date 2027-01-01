@@ -5,3 +5,5 @@ out/
 Thumbs.db
 *.log
 .vite/
+packages/extension-drawio/drawio/
+packages/extension-drawio/.drawio-assets-*.sha512

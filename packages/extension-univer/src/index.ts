@@ -5,6 +5,7 @@ import {
   UNIVER_FILE_EXTENSION,
 } from './shared/types'
 import { createDefaultWorkbookContent } from './shared/default-workbook'
+import { UNIVER_CONFIG_SCRIPT_ID } from './shared/embed-config'
 
 interface MarkdownTokenLike {
   type?: string
@@ -241,7 +242,7 @@ export function buildUniverEmbedHtml (ctx: ExtensionCtx, repo: string, path: str
       </div>
       <div id="univer-root" class="univer-root"></div>
     </div>
-    <script>window.__UNIVER_EMBED_CONFIG__ = ${safeJsonForScript(config)};</script>
+    <script type="application/json" id="${UNIVER_CONFIG_SCRIPT_ID}">${safeJsonForScript(config)}</script>
     <script src="${RUNTIME_BASE}/runtime.js"></script>
   `
 }

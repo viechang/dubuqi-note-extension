@@ -11,5 +11,6 @@
   - 依赖版本与 Dubuqi Note 主仓一致并精确锁定；构建脚本不包含 `vue-tsc` 类型检查。
   - 构建期把 `@univerjs/ui` 关闭服务的 `unload` 监听迁移为 `pagehide`，适配 Electron 46 默认停用 http(s) 页面 `unload` 的行为。
   - 构建产物已随仓库提交，可直接 `npm publish`；修改源码后执行 `pnpm --filter @viechang/extension-univer build` 重建。
+  - P3 适配（`1.0.3`）：`src/shared/embed-config.ts` 统一 JSON 配置块 ID 与读取逻辑，消除 `/embed/` 内联 `<script>` 依赖。
 - This package is a community/self-maintained republication by `viechang`, not an official Yank Note extension.
 - License: AGPL-3.0（见 `LICENSE`）。

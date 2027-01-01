@@ -17,5 +17,6 @@
   - 上游源码 + 上述改动，包名改为 `@viechang/extension-reveal-js` 后由 vite 重新构建。
   - `devDependencies` 按上游 lockfile 解析版本锁定（`@yank-note/runtime-api` 使用 npm 上的同版本 `3.87.0` 代替上游 workspace 链接，`reveal.js` 升级为 `6.0.2`）；构建脚本只执行 `vite build`，不包含 `vue-tsc` 类型检查。
   - `dist/` 已随仓库提交，可直接 `npm publish`；修改源码后执行 `pnpm --filter @viechang/extension-reveal-js build` 重建。
+  - P3 适配（`1.10.2`）：去除内联 `initReveal()` 引导与官方 `math.js` CDN 加载插件；演示窗口由父窗口轮询 `Reveal`/`RevealHighlight`/`#reveal-slides` 就绪后统一 `processReveal` 初始化；单测位于 `src/__tests__/helper.ts`（可用主仓 vitest 跑通）。
 - This package is a community/self-maintained republication by `viechang`, not an official Yank Note extension.
 - License: AGPL-3.0（见 `LICENSE`）；上游版权与许可保持不变。

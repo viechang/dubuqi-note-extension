@@ -76,7 +76,7 @@ function init () {
     const opts = getOpts()
     const theme = opts.theme || 'black'
 
-    const html = buildHTML(theme, false)
+    const html = buildHTML(theme)
     src.value = ctx.embed.buildSrc(html, 'Reveal.js')
   })
 }

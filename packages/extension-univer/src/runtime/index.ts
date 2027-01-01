@@ -40,6 +40,7 @@ import {
   parseWorkbookContent,
   serializeUniverWorkbook,
 } from '../shared/converter'
+import { readUniverEmbedConfig } from '../shared/embed-config'
 import { cloneJson, hashString, stableStringify } from '../shared/hash'
 import type { UniverWorkbookSnapshot } from '../shared/types'
 import {
@@ -1045,10 +1046,13 @@ export async function bootUniverRuntime (config: UniverEmbedConfig & { isElectro
 
 function autoBoot () {
   const win = window as unknown as RuntimeGlobal
-  const config = win.__UNIVER_EMBED_CONFIG__ as (UniverEmbedConfig & { isElectron?: boolean }) | undefined
+  // P3 CSP 适配：优先读取非执行的 application/json 配置块（不依赖内联 script）。
+  const config = readUniverEmbedConfig(document)
   if (!config) {
     return
   }
+  // 保留全局只读引用供诊断脚本读取（不参与启动判定）。
+  win.__UNIVER_EMBED_CONFIG__ = config
   bootUniverRuntime(config).catch(() => {
     // 错误已显示在页面上，此处避免未处理的 Promise 拒绝。
   })

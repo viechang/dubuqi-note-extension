@@ -53,7 +53,9 @@ if (fs.existsSync(entry)) {
   check(source.includes('autoSplitLevel'), 'auto split option missing in dist/index.js')
   check(source.includes('autoFit'), 'auto fit option missing in dist/index.js')
   check(source.includes('center:!1') || source.includes('center: false') || source.includes('center:!0===!1'), 'default center:false missing in dist/index.js')
-  check(source.includes('dist/plugin/highlight.js') && source.includes('dist/plugin/math.js'), 'reveal.js 6 plugin paths missing in dist/index.js')
+  check(source.includes('dist/plugin/highlight.js'), 'reveal.js 6 highlight plugin path missing in dist/index.js')
+  check(!source.includes('dist/plugin/math.js'), 'reveal math plugin (CDN loader) must not be referenced in dist/index.js')
+  check(!source.includes('initReveal'), 'inline initReveal bootstrap must not remain in dist/index.js')
 }
 
 if (fs.existsSync(path.join(root, 'dist', 'reveal.js'))) {

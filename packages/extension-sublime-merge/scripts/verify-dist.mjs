@@ -40,6 +40,7 @@ if (fs.existsSync(entry)) {
   check(source.includes('@viechang/extension-sublime-merge'), 'new extension id missing in dist/index.js')
   check(!source.includes('api.rpc'), 'api.rpc remains in dist/index.js')
   check(source.includes('openInSublimeMerge'), 'bridge patch missing in dist/index.js')
+  check(!source.includes('$$t('), 'removed i18n $$t API must not remain in dist/index.js')
 }
 
 if (pkg.name !== '@viechang/extension-sublime-merge') errors.push(`unexpected package name: ${pkg.name}`)

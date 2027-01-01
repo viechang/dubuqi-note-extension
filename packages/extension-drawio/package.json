@@ -1,0 +1,51 @@
+{
+  "name": "@viechang/extension-drawio",
+  "version": "2.7.1",
+  "displayName": "Drawio",
+  "description": "Draw.io diagram editor integration",
+  "displayName_ZH-CN": "Drawio",
+  "description_ZH-CN": "Draw.io 流程图编辑器集成",
+  "author": {
+    "name": "Dubuqi Note"
+  },
+  "license": "AGPL-3.0",
+  "homepage": "https://github.com/viechang/dubuqi-note-extension/tree/main/packages/extension-drawio",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/viechang/dubuqi-note-extension.git",
+    "directory": "packages/extension-drawio"
+  },
+  "main": "./main/index.js",
+  "style": "./main/style.css",
+  "icon": "./icon.svg",
+  "engines": {
+    "node": ">=18.20.2",
+    "yank-note": "^3.66.0"
+  },
+  "files": [
+    "main",
+    "editor",
+    "drawio",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "UPSTREAM.md",
+    "icon.svg"
+  ],
+  "scripts": {
+    "build": "vite build --mode main && vite build --mode editor && node scripts/post-build.mjs && node scripts/verify-dist.mjs",
+    "verify": "node scripts/verify-dist.mjs",
+    "prepublishOnly": "node scripts/verify-dist.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@types/node": "17.0.45",
+    "@vitejs/plugin-vue": "3.2.0",
+    "@yank-note/runtime-api": "3.87.0",
+    "typescript": "4.9.5",
+    "vite": "3.2.11",
+    "vue": "3.5.32"
+  }
+}

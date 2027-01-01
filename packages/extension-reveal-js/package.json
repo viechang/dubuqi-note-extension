@@ -1,6 +1,6 @@
 {
   "name": "@viechang/extension-reveal-js",
-  "version": "1.10.1",
+  "version": "1.10.2",
   "displayName": "Reveal.js",
   "displayName_ZH-CN": "Reveal.js",
   "description": "Reveal.js integration",

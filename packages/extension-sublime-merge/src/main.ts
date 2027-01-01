@@ -29,7 +29,7 @@ registerPlugin({
       }
 
       schema.properties[settingKeySmgPath] = {
-        title: i18n.$$t('smerge-command-path'),
+        title: i18n.t('smerge-command-path'),
         type: 'string',
         defaultValue: 'smerge',
         group: 'plugin',

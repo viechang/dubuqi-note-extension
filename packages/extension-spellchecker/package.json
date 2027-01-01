@@ -1,6 +1,6 @@
 {
   "name": "@viechang/extension-spellchecker",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "displayName": "Spell Checker",
   "displayName_ZH-CN": "拼写检查",
   "description": "Check spelling in the editor",

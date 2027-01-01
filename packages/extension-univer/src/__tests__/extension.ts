@@ -7,6 +7,7 @@ import {
   createExtensionPlugin,
   isSupportedUniverPath,
 } from '../index'
+import { readUniverEmbedConfig } from '../shared/embed-config'
 
 function createMockCtx (overrides: Record<string, any> = {}) {
   const state: Record<string, any> = {
@@ -140,9 +141,19 @@ describe('Univer extension plugin', () => {
   it('builds embed html with runtime assets, config and localized labels', () => {
     const { ctx } = createMockCtx()
     const html = buildUniverEmbedHtml(ctx, 'repo', '/docs/sheet.univer', true)
-    expect(html).toContain('/extensions/@yank-note$extension-univer/univer/runtime.css')
-    expect(html).toContain('/extensions/@yank-note$extension-univer/univer/runtime.js')
-    expect(html).toContain('window.__UNIVER_EMBED_CONFIG__')
+    expect(html).toContain('/extensions/@viechang$extension-univer/univer/runtime.css')
+    expect(html).toContain('/extensions/@viechang$extension-univer/univer/runtime.js')
+    expect(html).toContain('<script type="application/json" id="univer-embed-config">')
+    expect(html).not.toContain('<script>window.__UNIVER_EMBED_CONFIG__')
+    // 除 JSON 数据块与同源外链脚本外，不得存在任何可执行内联 script（严格 script-src 'self' 会拦截）
+    expect(html).not.toMatch(/<script(?![^>]*\bsrc=)(?![^>]*type="application\/json")[^>]*>/i)
+    const configBlock = /<script type="application\/json" id="univer-embed-config">([\s\S]*?)<\/script>/.exec(html)
+    expect(configBlock).not.toBeNull()
+    expect(readUniverEmbedConfig({ getElementById: (id) => id === 'univer-embed-config' ? { textContent: configBlock?.[1] } : null })).toMatchObject({
+      repo: 'repo',
+      path: '/docs/sheet.univer',
+      editable: true,
+    })
     expect(html).toContain('"repo":"repo"')
     expect(html).toContain('"path":"/docs/sheet.univer"')
     expect(html).toContain('"editable":true')
