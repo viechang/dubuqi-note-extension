@@ -7,6 +7,7 @@ import {
   decideEditorSwitch,
   DEFAULT_SOURCE_EDITOR_NAME,
   MILKDOWN_EDITOR_NAME,
+  syncDefaultMonacoContent,
 } from './milkdown-core'
 import type { SwitchIntent } from './milkdown-core'
 
@@ -49,17 +50,8 @@ registerPlugin({
     /** 切回源码后把 Milkdown 最新 currentContent 同步进隐藏常驻的 Monaco，避免下次输入覆盖丢字 */
     function syncHiddenDefaultEditor () {
       const run = () => {
-        try {
-          const isDef = typeof ctx.editor.isDefault === 'function' ? ctx.editor.isDefault() : true
-          if (isDef && typeof ctx.editor.getValue === 'function' && typeof ctx.editor.setValue === 'function') {
-            const currentContent = ctx.store.state.currentContent || ''
-            if (ctx.editor.getValue() !== currentContent) {
-              ctx.editor.setValue(currentContent)
-            }
-          }
-        } catch (error) {
-          logger.warn('sync default editor content failed', error)
-        }
+        const synced = syncDefaultMonacoContent(ctx)
+        if (!synced) logger.debug('default editor content already synced or bridge unavailable')
       }
       ctx.lib.vue.nextTick(() => {
         timers.push(setTimeout(run, 30))

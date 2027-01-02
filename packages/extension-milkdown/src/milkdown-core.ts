@@ -1,3 +1,5 @@
+import type { HostCtx } from './host'
+
 export interface FileIdentity {
   repo: string
   path: string
@@ -30,6 +32,22 @@ export function resolveSourceEditorName (availableEditorNames: string[] = []): s
   return availableEditorNames.includes(DEFAULT_SOURCE_EDITOR_NAME)
     ? DEFAULT_SOURCE_EDITOR_NAME
     : LEGACY_DEFAULT_EDITOR_NAME
+}
+
+/**
+ * 把 `store.state.currentContent` 同步进常驻隐藏 Monaco（纯辅助，安全吞错）。
+ * 当 Monaco 值已与 currentContent 一致时不重复 setValue，避免多余脏标记；值不同则返回 true 表示已写入。
+ */
+export function syncDefaultMonacoContent (ctx: Pick<HostCtx, 'editor' | 'store'>): boolean {
+  try {
+    if (typeof ctx.editor.getValue !== 'function' || typeof ctx.editor.setValue !== 'function') return false
+    const currentContent = ctx.store.state.currentContent || ''
+    if (ctx.editor.getValue() === currentContent) return false
+    ctx.editor.setValue(currentContent)
+    return true
+  } catch {
+    return false
+  }
 }
 
 export function decideEditorSwitch (input: SwitchDecisionInput): SwitchDecision {

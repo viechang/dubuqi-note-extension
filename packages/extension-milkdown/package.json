@@ -1,6 +1,6 @@
 {
   "name": "@viechang/extension-milkdown",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "displayName": "Milkdown",
   "description": "WYSIWYG Markdown editor based on Milkdown 8, with formula, table and source-switch support",
   "displayName_ZH-CN": "Milkdown 所见即所得编辑器",

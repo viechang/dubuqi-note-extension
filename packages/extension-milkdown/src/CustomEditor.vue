@@ -58,9 +58,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { getExtensionBasePath, getHostCtx } from './host'
 import { createMilkdownI18n } from './i18n'
+import { DEFAULT_SOURCE_EDITOR_NAME, syncDefaultMonacoContent } from './milkdown-core'
 
 const MSG_CHANNEL = 'dubuqi-milkdown-channel'
 
@@ -118,13 +119,19 @@ function saveNow () {
 }
 
 function switchToSource () {
-  ctx.editor.switchEditor('default-markdown-editor')
+  // 先同步隐藏 Monaco 再切编辑器（按钮路径同样走同步，避免带着旧 Monaco 模型覆盖所见即所得新稿）
+  syncDefaultMonacoContent(ctx)
+  ctx.editor.switchEditor(DEFAULT_SOURCE_EDITOR_NAME)
   try {
     ctx.action.getActionHandler('editor.refresh-custom-editor')()
   } catch {
     // 忽略刷新动作未就绪的情况
   }
   ctx.workbench?.FileTabs?.refreshActionBtns?.()
+  // 兜底二次同步：覆盖宿主切回默认编辑器异步装载模型的场景
+  nextTick(() => {
+    setTimeout(() => syncDefaultMonacoContent(ctx), 60)
+  })
 }
 
 function openExtensionManager () {

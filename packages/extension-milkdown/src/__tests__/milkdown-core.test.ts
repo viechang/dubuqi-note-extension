@@ -9,6 +9,7 @@ import {
   resolveRelativePosix,
   resolveSourceEditorName,
   shouldReloadEditor,
+  syncDefaultMonacoContent,
 } from '../milkdown-core'
 
 describe('milkdown-core pure helpers', () => {
@@ -111,5 +112,35 @@ describe('milkdown entry helpers', () => {
     expect(active).toMatchObject({ id: 'milkdown-wysiwyg', label: 'Milkdown 所见即所得', checked: true })
     const otherTab = buildTabMenuEntry({ isMarkdown: true, isActiveTab: false, currentEditor: 'milkdown', labels })
     expect(otherTab).toMatchObject({ label: '使用 Milkdown', checked: false })
+  })
+})
+
+describe('syncDefaultMonacoContent', () => {
+  it('Monaco 值与 currentContent 不一致时写入最新值并返回 true', () => {
+    let monacoVal = '# old content'
+    const ctx = {
+      store: { state: { currentContent: '# latest wysiwyg' } },
+      editor: { getValue: () => monacoVal, setValue: (v: string) => { monacoVal = v } },
+    } as never
+    expect(syncDefaultMonacoContent(ctx)).toBe(true)
+    expect(monacoVal).toBe('# latest wysiwyg')
+  })
+
+  it('Monaco 值已一致时不重复 setValue 并返回 false', () => {
+    let calls = 0
+    const ctx = {
+      store: { state: { currentContent: '# same' } },
+      editor: { getValue: () => '# same', setValue: () => { calls++ } },
+    } as never
+    expect(syncDefaultMonacoContent(ctx)).toBe(false)
+    expect(calls).toBe(0)
+  })
+
+  it('读写桥抛错时安全吞错并返回 false', () => {
+    const ctx = {
+      store: { state: { currentContent: 'x' } },
+      editor: { getValue: () => { throw new Error('monaco gone') }, setValue: () => {} },
+    } as never
+    expect(syncDefaultMonacoContent(ctx)).toBe(false)
   })
 })

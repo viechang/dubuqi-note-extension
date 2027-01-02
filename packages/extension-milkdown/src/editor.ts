@@ -18,7 +18,7 @@ import { frontmatter } from '@milkdown/kit/plugin/frontmatter'
 import { codeBlockComponent, codeBlockConfig, type CodeBlockConfig } from '@milkdown/kit/component/code-block'
 import { linkTooltipPlugin } from '@milkdown/kit/component/link-tooltip'
 import { $view, getMarkdown } from '@milkdown/kit/utils'
-import { insertPoint } from '@milkdown/kit/prose/transform'
+import { buildMathInsertTransaction } from './math-insert'
 import { languages as cmLanguages } from '@codemirror/language-data'
 
 import type { Node as ProseNode } from '@milkdown/kit/prose/model'
@@ -150,12 +150,10 @@ function insertMathAtSelection (mode: 'inline' | 'block', ctx: HostCtx, logger: 
       const typeName = mode === 'inline' ? 'math_inline' : 'math_block'
       const nodeType = schema.nodes[typeName]
       if (!nodeType) throw new Error(`Missing schema node type: ${typeName}`)
-      // 直接按节点类型插入（不走 markdown 字符串解析/非法 pos=-1），由 listener 自然导出回 $...$ / $$...$$。
-      // 初始光标常在文档起点 0，用 prosemirror-transform 的 insertPoint 找最近可安放该节点类型的合法位置，避免静默丢弃。
-      const node = nodeType.create({ value: 'E = mc^2' })
-      const pos = insertPoint(view.state.doc, view.state.selection.from, nodeType)
-      if (pos === null || pos === undefined) throw new Error(`No valid insertion point for ${typeName}`)
-      view.dispatch(view.state.tr.insert(pos, node).scrollIntoView())
+      // 直接按节点类型插入，由 listener 自然导出回 $...$ / $$...$$。
+      // 用 replaceSelectionWith 支持光标在段落/标题文本中间自动拆分 textblock（insertPoint 在文本中间会返回 null）。
+      const tr = buildMathInsertTransaction(view.state, nodeType, { value: 'E = mc^2' })
+      view.dispatch(tr)
       view.focus()
     })
   } catch (error) {
