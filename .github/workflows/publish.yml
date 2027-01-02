@@ -57,7 +57,7 @@ jobs:
               echo "Invalid npm version (build metadata not allowed): $pkg@$ver" >&2
               exit 1
             fi
-            if npm view "$pkg@$ver" version >/dev/null 2>&1; then
+            if npm view "$pkg@$ver" version --prefer-online >/dev/null 2>&1; then
               echo "Skip $pkg@$ver (already published)"
               continue
             fi
@@ -69,5 +69,21 @@ jobs:
               (cd "$dir" && npm publish --dry-run --access public)
             else
               (cd "$dir" && npm publish --access public --provenance)
+              # npm 异步发布：npm publish 退出 0 只代表服务端受理，仍需轮询确认版本真正在 registry 可读（参考 microsoft/playwright#43933）。
+              # 若长时间卡在内部暂存槽（重发报 409 previously staged version），必须让 CI 失败暴露，绝不静默绿。
+              echo "Waiting for $pkg@$ver to become available on npm registry..."
+              ready=0
+              for attempt in $(seq 1 48); do
+                if npm view "$pkg@$ver" version --prefer-online >/dev/null 2>&1; then
+                  echo "$pkg@$ver is live on npm registry (after $((attempt * 15))s max poll)."
+                  ready=1
+                  break
+                fi
+                sleep 15
+              done
+              if [[ "$ready" != "1" ]]; then
+                echo "ERROR: $pkg@$ver was accepted by npm but did not become available within 12 minutes." >&2
+                exit 1
+              fi
             fi
           done

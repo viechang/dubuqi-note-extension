@@ -1,6 +1,8 @@
-# 2.8.0 (2027-01-02)
+# 2.8.1 (2027-01-02)
 
 ### 系统重构与依赖升级
+
+- **版本号说明**：`2.8.0` 在 npm 2027 异步发布队列中进入内部暂存槽后超过 12 分钟未公开入库且重发返回 `409 Cannot publish over previously staged version`（npm 平台偶发“已受理但永不上线”卡单），为避免内部暂存占位阻塞版本唯一索引，直接递增为 `2.8.1` 发布；功能代码与 `2.8.0` 完全一致。
 
 - **内嵌 Draw.io Webapp 从上游旧版 `31.4.5` 升级到官方 `33.0.2`**：
   - `scripts/prepare-assets.mjs` 改为下载 `jgraph/drawio` 官方 Release `v33.0.2` 的 `draw.war`（约 52MB），按固定 **sha512** 校验完整性，并用纯 Node ZIP 中央目录解析器解压到全新的 `webapp/` 目录（跳过 Java 服务端 `WEB-INF/` 与 `META-INF/`，纯静态前端资源、零额外 npm 依赖，CI `publish.yml` 发布前自动执行不变）。

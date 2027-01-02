@@ -1,6 +1,6 @@
 {
   "name": "@viechang/extension-drawio",
-  "version": "2.8.0",
+  "version": "2.8.1",
   "displayName": "Drawio",
   "description": "Draw.io diagram editor integration",
   "displayName_ZH-CN": "Drawio 流程图",
