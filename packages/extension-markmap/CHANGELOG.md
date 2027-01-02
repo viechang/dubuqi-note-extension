@@ -1,3 +1,8 @@
+# 1.9.1 (2027-01-02)
+
+- **修复全屏预览器脑图缩成顶部 150px 矮条的问题**：`.markmap-preview-root` 补充 `display: flex; flex-direction: column; height: 100%; min-height: 0` 布局，`.markmap-preview.is-full` 改为 `flex: 1 1 0; min-height: 0`（不再依赖父级 `height: auto` 下失效的 `height: 100%`），让脑图画布铺满整个预览面板。
+- **README 新增界面截图与简要说明**：使用随包托管到自有 registry 的高清中文界面截图说明入口与配置位置（`docs/images/markmap.png` 同时随包发布）。
+
 # 1.9.0 (2027-01-02)
 
 ### 更新与重构

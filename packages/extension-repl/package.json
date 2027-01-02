@@ -1,6 +1,6 @@
 {
   "name": "@viechang/extension-repl",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "displayName": "Vue Repl",
   "displayName_ZH-CN": "Vue Repl",
   "description": "Build and run Vue interactive apps in Yank Note",
@@ -32,11 +32,12 @@
     "CHANGELOG.md",
     "LICENSE",
     "UPSTREAM.md",
-    "icon.svg"
+    "icon.svg",
+    "docs"
   ],
   "scripts": {
-    "build:main": "env NODE_ENV=production vite build --mode main",
-    "build:editor": "env NODE_ENV=production vite build --mode editor",
+    "build:main": "node scripts/vite-build.mjs main",
+    "build:editor": "node scripts/vite-build.mjs editor",
     "build": "npm run build:main && npm run build:editor && node scripts/patch.mjs && node scripts/verify-dist.mjs",
     "verify": "node scripts/verify-dist.mjs",
     "prepublishOnly": "node scripts/verify-dist.mjs"

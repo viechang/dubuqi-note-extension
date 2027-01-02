@@ -1,6 +1,6 @@
 {
   "name": "@viechang/extension-git-push",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "displayName": "Git Push",
   "description": "Run Git commit and push to remote repository.",
   "displayName_ZH-CN": "Git 推送",
@@ -30,7 +30,8 @@
     "CHANGELOG.md",
     "LICENSE",
     "UPSTREAM.md",
-    "icon.png"
+    "icon.png",
+    "docs"
   ],
   "scripts": {
     "build": "node scripts/build.mjs && node scripts/post-build.mjs && node scripts/verify-dist.mjs",

@@ -126,14 +126,14 @@ registerPlugin({
 
     const applySchema = () => {
       ctx.setting.changeSchema((schema) => {
-        ensureSettingGroup(schema, 'plugin', 'Plugin')
+        ensureSettingGroup(schema, 'openai', 'OpenAI')
         // 绝不把任何以 -token / -secret 结尾的键放进 settings schema（宿主 settings-policy 保护键）。
         schema.properties[settingKeyBaseUrl] = {
           title: i18n.t('base-url-title'),
           description: i18n.t('base-url-desc'),
           type: 'string',
           defaultValue: defaultBaseUrl,
-          group: 'plugin',
+          group: 'openai',
           options: { inputAttributes: { placeholder: defaultBaseUrl } },
           suggestions: [
             { label: defaultBaseUrl, value: defaultBaseUrl },
@@ -146,7 +146,7 @@ registerPlugin({
           description: i18n.t('proxy-url-desc'),
           type: 'string',
           defaultValue: '',
-          group: 'plugin',
+          group: 'openai',
           options: { inputAttributes: { placeholder: 'http://127.0.0.1:7890' } },
         }
         schema.properties[completionEndpointSettingKey] = {
@@ -155,9 +155,10 @@ registerPlugin({
           type: 'string',
           enum: ['chat', 'legacy'],
           defaultValue: 'chat',
-          group: 'plugin',
+          group: 'openai',
           options: {
-            enumTitles: [i18n.t('completion-mode-chat'), i18n.t('completion-mode-legacy')],
+            // JSONEditor 原生 select 与宿主 setting-dropdown 均读取 snake_case 的 enum_titles（写 enumTitles 会被忽略）
+            enum_titles: [i18n.t('completion-mode-chat'), i18n.t('completion-mode-legacy')],
           },
         }
         schema.properties[extraParamsSettingKey] = {
@@ -166,7 +167,7 @@ registerPlugin({
           type: 'string',
           format: 'textarea',
           defaultValue: '',
-          group: 'plugin',
+          group: 'openai',
           options: { inputAttributes: { placeholder: '{}' } },
         }
       })
@@ -248,6 +249,7 @@ registerPlugin({
         type: 'normal',
         title: i18n.t('enable-toggle'),
         tips: i18n.t('status-tips'),
+        order: 300,
         checked: service.setting.enable,
         onClick: () => {
           service.setting.enable = !service.setting.enable

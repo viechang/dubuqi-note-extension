@@ -13,6 +13,12 @@ This extension uses the [hunspell-asm](https://github.com/kwonoj/hunspell-asm) a
 - You can enable or disable spellchecking by menu `Tool` -> `Check Spelling`.
 - 你可以通过菜单 `工具` -> `拼写检查` 来启用或禁用拼写检查。
 
+## 截图说明
+
+![拼写检查设置分组截图](https://registry.dubuqi.cn/assets/spellchecker/spellchecker.png)
+
+图中是启用后在「设置 → 扩展 → 拼写检查」分组下的配置界面：上方「词典」下拉选择当前词典，`description` 说明里会自动给出当前用户数据目录的真实绝对路径（把同名的 `.aff` 和 `.dic` 字典文件放入该目录后重新打开设置页即可在下拉中选择）；下方可自定义单词正则表达式（非法正则会给出本地化校验提示）。启用/禁用也可通过底部「工具 → 拼写检查」菜单或 `Ctrl/Cmd + Alt + X` 完成。
+
 ## Change the language
 
 - The default language is English, but you can change it by setting.

@@ -1,3 +1,13 @@
+# 1.0.11 (2027-01-02)
+
+### 设置界面与菜单写入审查修复
+- 设置 schema 注册移出 `whenEditorReady`：插件启用即同步写入设置面板（不再依赖 Monaco 就绪时机），使用独立分组 `spellchecker`（左侧导航归属「扩展」区，分组标题随四语言显示「拼写检查 / Spell Checker / 拼字檢查 / Проверка орфографии」），标题简化为「词典 / 单词正则表达式」等短标题避免与分组标题重复。
+- 读取 `USER_DATA` 目录改为在源码直接调用窄桥 `extension.getUserDataPath()` 并带完整 try/catch 回退（回退显示相对目录名），`SETTING_PANEL_BEFORE_SHOW` 钩子全程不抛异常；词典下拉 `enum` 始终包含当前已配置词典与默认 `en`（并同步 `enum_titles`），防止词典列表拉取为空时保存设置把当前词典冲成空值或触发 required 误报。
+- 补齐 `zh-TW`、`ru` 词典设置与正则校验文案（校验报错改为四语言消息），监听 `I18N_CHANGE_LANGUAGE` 重新应用 schema；`description` 现在展示真实 `USER_DATA` 绝对目录而非仅扩展名；状态栏「工具」菜单开关项改为单一勾选菜单项（`order: 330`），去掉自带前后双分隔线。
+- 源码层移除 `ctx.api.rpc`（原后处理正则补丁脚本 `scripts/patch.mjs` 改为幂等构建后断言，不再依赖压缩变量名做字符串替换）。
+- README 新增界面截图与简要说明：补充当前 Dubuqi Note 界面下的真实截图、托管到自有 registry 的图片链接与简短入口/设置位置图注（`docs/images/` 同时随包发布），并同步修正 README 中过时的「命令面板 / 旧分组路径」表述。
+
+
 # 1.0.10 (2027-01-01)
 
 ### Fixes

@@ -372,67 +372,24 @@ function generateAppletHtml () {
 }
 
 function patchMainBundle () {
-  const source = read(MAIN_JS)
-  let next = source
+  // Applet 沙箱组件已直接实现于 src/lib.ts（含 camelCase onLoad/onError、限流与 origin 校验），
+  // 此处只做头部标记幂等注入与产物安全断言，不再对压缩 JS 做位置/变量名相关的字符串替换。
+  const source = read(MAIN_JS);
+  const header = REPL_PATCH_MARKER + "\n/* yn-repl-applet:start */\n";
+  const body = source.replace(/^\/\* Dubuqi Note Vue Repl sandbox patch \*\/\s*\/\* yn-repl-applet:start \*\/\s*/, "");
+  let next = header + body;
 
-  // 标签从旧补丁（run-applet / applet-paused）与上游原文统一收敛到 applet-error，
-  // 这样已经在旧补丁上的产物也能重新生成。
-  next = next.replace(
-    /"vue-file":"Vue Repl Application File"(?:,"run-applet":"[^"]*")?(?:,"applet-paused":"[^"]*")?(?:,"applet-error":"[^"]*")?/,
-    '"vue-file":"Vue Repl Application File","applet-error":"Vue applet failed to load."',
-  )
-  next = next.replace(
-    /"file-type":"文件类型: "(?:,"run-applet":"[^"]*")?(?:,"applet-paused":"[^"]*")?(?:,"applet-error":"[^"]*")?/,
-    '"file-type":"文件类型: ","applet-error":"Vue 小工具加载失败。"',
-  )
-  if (!next.includes('"applet-error":"Vue applet failed to load."') || !next.includes('"applet-error":"Vue 小工具加载失败。"')) {
-    throw new Error('Vue Repl patch pattern not found: applet labels')
+  if (!next.includes("allow-scripts allow-forms allow-modals")) {
+    throw new Error("main/index.js missing sandbox allow-scripts allow-forms allow-modals attribute");
   }
-
-  const titleExpr = 'firstLine.replace("<!--","").replace("-->","").replace("--applet--","").trim()'
-  const replacement = `/* yn-repl-applet:start */const l=md=>{const fallback=md.renderer.rules.fence.bind(md.renderer.rules),{defineComponent,h,ref,watch,onBeforeUnmount}=i.lib.vue;const attrNames=new Set(["title","aria-label","aria-describedby","role","tabindex"]);const safeAttrs=attrs=>{const out={};if(!attrs||typeof attrs!=="object"||Array.isArray(attrs))return out;for(const [name,value] of Object.entries(attrs)){const key=name.trim().toLowerCase();if(attrNames.has(key)&&typeof value==="string"&&value.trim())out[key]=value.trim().slice(0,500)}return out};const hash=code=>{let value=2166136261;for(let index=0;index<code.length;index++){value^=code.charCodeAt(index);value=Math.imul(value,16777619)}return (value>>>0).toString(36)};const Applet=defineComponent({name:"ExtensionReplApplet",props:{appletId:String,code:String,attrs:Object},setup(props){const iframe=ref(),visible=ref(false);let toastWindowStart=0,toastWindowCount=0,resizeWindowStart=0,resizeWindowCount=0,messageWindow=null;const show=()=>{visible.value=true},hide=()=>{visible.value=false};const presentation=()=>({theme:i.theme.getColorScheme()==="dark"?"dark":"light",palette:document.documentElement.getAttribute("data-palette")||"blue"});const sendTheme=()=>{iframe.value&&iframe.value.contentWindow&&iframe.value.contentWindow.postMessage({source:"yn-repl-host",id:props.appletId,type:"theme",...presentation()},"*")};const allowToast=()=>{const now=Date.now();if(!toastWindowStart||now-toastWindowStart>=1000){toastWindowStart=now;toastWindowCount=0}if(toastWindowCount>=10)return false;toastWindowCount++;return true};const allowResize=()=>{const now=Date.now();if(!resizeWindowStart||now-resizeWindowStart>=1000){resizeWindowStart=now;resizeWindowCount=0}if(resizeWindowCount>=60)return false;resizeWindowCount++;return true};const onMessage=event=>{if(!iframe.value||event.source!==iframe.value.contentWindow||event.origin!=="null")return;const data=event.data;if(!data||data.source!=="yn-repl-applet"||data.id!==props.appletId)return;if(data.type==="resize"){const height=Number(data.height);if(Number.isFinite(height)&&allowResize()&&iframe.value)iframe.value.height=String(Math.min(20000,Math.max(20,Math.floor(height))))}else if(data.type==="toast"&&allowToast()){const type=data.toastType==="warning"?"warning":"info",content=String(data.content||"").slice(0,2000),timeout=Number(data.timeout);i.ui.useToast().show(type,content,Number.isFinite(timeout)?Math.min(10000,Math.max(0,timeout)):undefined)}};const unbindMessageWindow=()=>{if(messageWindow){messageWindow.removeEventListener("message",onMessage);messageWindow=null}};i.registerHook("DOC_SWITCHED",hide);i.registerHook("VIEW_BEFORE_REFRESH",hide);i.registerHook("VIEW_RENDERED",show);i.registerHook("THEME_CHANGE",sendTheme);i.registerHook("PALETTE_CHANGE",sendTheme);watch(iframe,element=>{unbindMessageWindow();if(!element)return;messageWindow=(element.ownerDocument&&element.ownerDocument.defaultView)||window;messageWindow.addEventListener("message",onMessage)},{flush:"post"});onBeforeUnmount(()=>{unbindMessageWindow();i.removeHook("DOC_SWITCHED",hide);i.removeHook("VIEW_BEFORE_REFRESH",hide);i.removeHook("VIEW_RENDERED",show);i.removeHook("THEME_CHANGE",sendTheme);i.removeHook("PALETTE_CHANGE",sendTheme);if(iframe.value)iframe.value.removeAttribute("src")});return()=>{if(!visible.value)return null;const view=presentation(),src=r("applet.html")+"?"+new URLSearchParams({id:props.appletId,theme:view.theme,palette:view.palette}).toString()+"#vue-sfc-code="+encodeURIComponent(props.code);return h("iframe",{...props.attrs,ref:iframe,title:props.attrs&&props.attrs.title||"Vue Repl Applet",style:"width: 100%; border: none; display: block;",frameBorder:"0",height:"120",sandbox:"allow-scripts allow-forms allow-modals",src,onload:sendTheme,onerror:()=>{i.ui.useToast().show("warning",n.t("applet-error"))}})}}});md.renderer.rules.fence=(tokens,idx,options,env,slf)=>{const token=tokens[idx],code=token.content.trim(),firstLine=code.split(String.fromCharCode(10))[0].trim();if(token.info!=="vue"||!firstLine.includes("--applet--")||env.safeMode)return fallback(tokens,idx,options,env,slf);const title=${titleExpr};const node=h(Applet,{appletId:"repl-"+idx+"-"+hash(code),code,attrs:safeAttrs(token.meta&&token.meta.attrs)});return title?h("fieldset",{class:"extension-repl-applet-wrapper"},[h("legend",{},"Applet: "+title),h("div",{class:"extension-repl-applet"},node)]):node}}/* yn-repl-applet:end */`
-  const blockStart = '/* yn-repl-applet:start */'
-  const blockEnd = '/* yn-repl-applet:end */'
-  const relayedReplacement = replacement.replace(
-    'const sendTheme=()=>{iframe.value&&iframe.value.contentWindow&&iframe.value.contentWindow.postMessage({source:"yn-repl-host",id:props.appletId,type:"theme",...presentation()},"*")}',
-    `const postToFrame=message=>{const element=iframe.value,target=element&&element.contentWindow;if(!element||!target)return;const ownerWindow=element.ownerDocument&&element.ownerDocument.defaultView;const relay=ownerWindow&&ownerWindow[${JSON.stringify(EMBED_POST_TO_FRAME)}];if(ownerWindow&&ownerWindow!==window&&typeof relay==="function")relay(target,message,[]);else target.postMessage(message,"*")};const sendTheme=()=>{postToFrame({source:"yn-repl-host",id:props.appletId,type:"theme",...presentation()})};`,
-  )
-  if (relayedReplacement === replacement) {
-    throw new Error('Vue Repl patch pattern not found: applet theme relay')
+  if (!next.includes("applet.html") || !next.includes("yn-repl-applet")) {
+    throw new Error("main/index.js missing applet sandbox page or message protocol");
   }
-  const endMarker = '}},s="<script setup>'
-
-  const markedStart = next.indexOf(blockStart)
-  if (markedStart >= 0) {
-    const markedEnd = next.indexOf(blockEnd, markedStart)
-    if (markedEnd < 0) {
-      throw new Error('Vue Repl patch block start found without block end')
-    }
-    next = next.slice(0, markedStart) + relayedReplacement + next.slice(markedEnd + blockEnd.length)
-  } else {
-    const end = next.indexOf(endMarker)
-    if (end < 0) {
-      throw new Error('Vue Repl patch pattern not found: markdown fence handler end')
-    }
-    const legacyStart = next.indexOf('const l=md=>{const fallback=md.renderer.rules.fence.bind(md.renderer.rules),')
-    const originalStart = next.indexOf('const l=e=>{const t=e.renderer.rules.fence.bind(e.renderer.rules);')
-    const start = legacyStart >= 0 ? legacyStart : originalStart
-    if (start < 0 || start > end) {
-      throw new Error(`Vue Repl patch pattern not found: markdown fence handler (${start}, ${end})`)
-    }
-    next = next.slice(0, start) + relayedReplacement + next.slice(end + 2)
+  if (!next.includes("Vue applet failed to load.") || !next.includes("Vue 小工具加载失败。")) {
+    throw new Error("main/index.js missing localized applet-error labels");
   }
 
-  if (!next.includes(REPL_PATCH_MARKER)) {
-    next = `${REPL_PATCH_MARKER}\n${next}`
-  }
-  if (next.includes('const l=e=>') || next.includes('window.addEventListener("message",onMessage)')) {
-    throw new Error('Vue Repl main fence patch was not replaced')
-  }
-  if (next.indexOf(blockStart) !== next.lastIndexOf(blockStart) || next.indexOf(blockEnd) !== next.lastIndexOf(blockEnd)) {
-    throw new Error('Vue Repl main fence patch block duplicated')
-  }
-  writeIfChanged(MAIN_JS, source, next, 'Vue Repl main bundle patch')
+  writeIfChanged(MAIN_JS, source, next, "Vue Repl main sandbox source check");
 }
 
 patchEditorBundle()

@@ -18,7 +18,21 @@ export const i18n = ctx.i18n.createI18n({
     'export-html': '导出 HTML',
     fullscreen: '全屏',
     'reload-current': '重载 (保持当前页)',
-  }
+  },
+  'zh-TW': {
+    present: '使用 Reveal.js 簡報',
+    print: '使用 Reveal.js 列印',
+    'export-html': '匯出 HTML',
+    fullscreen: '全螢幕',
+    'reload-current': '重新載入（保持目前頁面）',
+  },
+  ru: {
+    present: 'Показать презентацию Reveal.js',
+    print: 'Печать презентации Reveal.js',
+    'export-html': 'Экспорт в HTML',
+    fullscreen: 'Полный экран',
+    'reload-current': 'Обновить (сохранить текущий слайд)',
+  },
 })
 
 export function getOpts () {

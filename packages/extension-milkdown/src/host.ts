@@ -384,6 +384,10 @@ export interface AppBridgeLike {
     openPath?: (targetPath: string) => Promise<void>
     showItemInFolder?: (targetPath: string) => Promise<void>
   }
+  extension?: {
+    getUserDataPath?: () => Promise<string>
+    openInSublimeMerge?: (request: { repo: string, path: string, type: 'file' | 'dir' }) => Promise<void>
+  }
 }
 
 export interface HostUtils {
@@ -622,8 +626,23 @@ export function wrapMarkdownRule (
   }
 }
 
+/**
+ * 注册/更新插件专属设置分组（对应新版设置面板左侧导航「扩展」分区下的一个独立入口）。
+ * - 按 `value` 去重（保留首次出现的位置）；
+ * - 已存在时同步刷新 `label`，使 `I18N_CHANGE_LANGUAGE` 后重跑 `applySchema` 能更新分组文案；
+ * - 绝不触碰其它插件的分组。
+ */
 export function ensureSettingGroup (schema: SettingSchemaLike, value = 'plugin', label = 'Plugin'): void {
-  if (!schema.groups.some(g => g.value === value)) {
-    schema.groups.push({ value, label })
+  const next: Array<{ value: string, label: string }> = []
+  let merged = false
+  for (const group of schema.groups) {
+    if (group.value !== value) {
+      next.push(group)
+    } else if (!merged) {
+      next.push({ ...group, value, label })
+      merged = true
+    }
   }
+  if (!merged) next.push({ value, label })
+  schema.groups = next
 }

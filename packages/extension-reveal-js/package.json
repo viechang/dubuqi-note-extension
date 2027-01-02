@@ -1,6 +1,6 @@
 {
   "name": "@viechang/extension-reveal-js",
-  "version": "1.10.2",
+  "version": "1.10.3",
   "displayName": "Reveal.js",
   "displayName_ZH-CN": "Reveal.js",
   "description": "Reveal.js integration",
@@ -31,7 +31,8 @@
     "CHANGELOG.md",
     "LICENSE",
     "UPSTREAM.md",
-    "icon.svg"
+    "icon.svg",
+    "docs"
   ],
   "scripts": {
     "build": "vite build && node scripts/verify-dist.mjs",

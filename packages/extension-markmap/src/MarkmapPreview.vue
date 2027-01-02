@@ -413,9 +413,18 @@ onBeforeUnmount(() => {
   margin-bottom: var(--m-space-3, 8px);
 }
 
-.markmap-preview.is-full {
-  flex: 1;
+.markmap-preview-root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
   height: 100%;
+  min-height: 0;
+}
+
+.markmap-preview.is-full {
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
   border: 0;
   border-radius: 0;
 }

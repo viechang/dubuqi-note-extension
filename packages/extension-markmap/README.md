@@ -4,6 +4,12 @@
 
 基于 Markmap 的思维导图集成：把 Markdown 列表或代码块渲染为可交互脑图，支持离线公式（KaTeX）与代码高亮。
 
+## 截图说明
+
+![Markmap 思维导图预览截图](https://registry.dubuqi.cn/assets/markmap/markmap.png)
+
+图中右侧为全宽铺满预览面板的 Markmap 思维导图，左侧为对应 Markdown 标题与列表结构，节点分支配色清晰且支持缩放与导出 SVG/PNG。使用方式：点击标签栏右上角「切换预览器」选择「Markmap」，或在正文中写 `markmap` 代码块 代码块 / 带 `{.markmap}` 类标记的列表；脑图内部支持本地 KaTeX 公式与代码高亮，不访问外部 CDN。
+
 ## 使用方式
 
 1. 列表方式：给列表项加上 `{.markmap}` 属性，或在预览切换器中选择「Markmap 思维导图」预览器。

@@ -6,6 +6,7 @@ import {
   INITIAL_EXCALIDRAW_JSON,
   isExcalidrawFilePath,
   MINIMAL_PNG_BASE64,
+  openDocWithCustomEditor,
   SETTING_KEY_FONT_HANDWRITING,
 } from './excalidraw-core'
 import { buildExcalidrawEditorUrl, excalidrawEditorState } from './editor-state'
@@ -66,6 +67,16 @@ registerPlugin({
       ],
     })
 
+    const openWithEditor = (file: HostDoc) => {
+      openDocWithCustomEditor({
+        switchDoc: doc => Promise.resolve(ctx.doc.switchDoc(doc)),
+        getCurrentFile: () => ctx.store.state.currentFile,
+        switchEditor: name => ctx.editor.switchEditor(name),
+      }, file, 'excalidraw').catch(error => {
+        ctx.ui.useToast().show('warning', i18n.t('load-failed', String(error instanceof Error ? error.message : error)), 4000)
+      })
+    }
+
     ctx.tree.tapContextMenus((items, node) => {
       if (node.type === 'file' && isExcalidrawFilePath(node.path)) {
         const file = toDoc(node.path, node.repo, node.name)
@@ -73,15 +84,14 @@ registerPlugin({
           {
             id: `${extensionId}-open-editor-tree`,
             type: 'normal',
+            icon: 'pen-solid',
             label: i18n.t('edit-with-excalidraw'),
-            onClick: () => {
-              void ctx.doc.switchDoc(file)
-              ctx.editor.switchEditor('excalidraw')
-            },
+            onClick: () => openWithEditor(file),
           },
           {
             id: `${extensionId}-open-new-window-tree`,
             type: 'normal',
+            icon: 'menu-external',
             label: i18n.t('edit-with-excalidraw-new-window'),
             onClick: () => {
               ctx.env.openWindow(buildExcalidrawEditorUrl(file), '_blank', { alwaysOnTop: false })
@@ -105,16 +115,15 @@ registerPlugin({
         {
           id: `${extensionId}-edit-with-excalidraw`,
           type: 'normal',
+          icon: 'pen-solid',
           ellipsis: false,
           label: i18n.t('edit-with-excalidraw'),
-          onClick: () => {
-            void ctx.doc.switchDoc(file)
-            ctx.editor.switchEditor('excalidraw')
-          },
+          onClick: () => openWithEditor(file),
         },
         {
           id: `${extensionId}-edit-with-excalidraw-new-window`,
           type: 'normal',
+          icon: 'menu-external',
           ellipsis: false,
           label: i18n.t('edit-with-excalidraw-new-window'),
           onClick: () => {
@@ -126,13 +135,13 @@ registerPlugin({
 
     const applySchema = () => {
       ctx.setting.changeSchema((schema) => {
-        ensureSettingGroup(schema, 'plugin', 'Plugin')
+        ensureSettingGroup(schema, 'excalidraw', 'Excalidraw')
         schema.properties[SETTING_KEY_FONT_HANDWRITING] = {
           title: i18n.t('handwriting-font'),
           description: i18n.t('handwriting-font-desc'),
           type: 'string',
           defaultValue: '',
-          group: 'plugin',
+          group: 'excalidraw',
           options: { inputAttributes: { placeholder: i18n.t('handwriting-placeholder') } },
         }
       })

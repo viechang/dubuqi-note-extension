@@ -1,6 +1,6 @@
 {
   "name": "@viechang/extension-excalidraw",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "displayName": "Excalidraw",
   "description": "Hand-drawn style diagram editor integration",
   "displayName_ZH-CN": "Excalidraw 手绘图",
@@ -32,7 +32,8 @@
     "CHANGELOG.md",
     "LICENSE",
     "UPSTREAM.md",
-    "icon.png"
+    "icon.png",
+    "docs"
   ],
   "scripts": {
     "build": "node scripts/build.mjs && node scripts/post-build.mjs && node scripts/verify-dist.mjs",

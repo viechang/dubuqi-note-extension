@@ -1,4 +1,4 @@
-import { openExternalUrl, registerPlugin } from './host'
+import { ensureSettingGroup, openExternalUrl, registerPlugin } from './host'
 import {
   buildXtermRunPayload,
   claudePullCommand,
@@ -27,9 +27,7 @@ registerPlugin({
 
     const applySchema = () => {
       ctx.setting.changeSchema((schema) => {
-        if (!schema.groups.some(g => g.value === 'plugin')) {
-          schema.groups.push({ value: 'plugin', label: 'Plugin' })
-        }
+        ensureSettingGroup(schema, 'git-push', 'Git Push')
 
         schema.properties[settingKeyPushCommand] = {
           title: i18n.t('git-push-command'),
@@ -42,7 +40,7 @@ registerPlugin({
             { label: i18n.t('suggestion-codex'), value: codexPushCommand },
             { label: i18n.t('suggestion-claude'), value: claudePushCommand },
           ],
-          group: 'plugin',
+          group: 'git-push',
           required: true,
         }
 
@@ -56,7 +54,7 @@ registerPlugin({
             { label: i18n.t('suggestion-codex'), value: codexPullCommand },
             { label: i18n.t('suggestion-claude'), value: claudePullCommand },
           ],
-          group: 'plugin',
+          group: 'git-push',
           required: true,
         }
 
@@ -64,8 +62,9 @@ registerPlugin({
           title: i18n.t('auto-close-title'),
           description: i18n.t('auto-close-desc'),
           type: 'boolean',
+          format: 'checkbox',
           defaultValue: false,
-          group: 'plugin',
+          group: 'git-push',
         }
       })
     }
@@ -131,34 +130,37 @@ registerPlugin({
     applyActions()
 
     ctx.statusBar.tapMenus((menus) => {
+      // 外层是宿主 StatusBarMenu 的原生 <button>，内层用 span[role=button] 避免 button 嵌套 button 的非法 HTML 结构
+      const makeBtn = (label: string, cls: string, onRun: () => void, children: Parameters<typeof h>[2]) =>
+        h('span', {
+          role: 'button',
+          tabindex: -1,
+          class: 'gp-menu-btn ' + cls,
+          'aria-label': label,
+          onClick: (event: MouseEvent) => {
+            event.stopPropagation()
+            onRun()
+          },
+          onKeydown: (event: KeyboardEvent) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              event.stopPropagation()
+              onRun()
+            }
+          },
+        }, children)
+
       menus[extensionId] = {
         id: extensionId,
         position: 'left',
         order: 120,
+        tips: i18n.t('git-push') + ' / ' + i18n.t('git-pull'),
         title: h('div', { class: 'extension-git-push-menu' }, [
-          h('button', {
-            type: 'button',
-            class: 'gp-menu-btn',
-            title: i18n.t('git-push'),
-            'aria-label': i18n.t('git-push'),
-            onClick: (event: MouseEvent) => {
-              event.stopPropagation()
-              void gitPush()
-            },
-          }, [
+          makeBtn(i18n.t('git-push'), 'gp-btn-push', () => { void gitPush() }, [
             h('span', { class: 'gp-label' }, 'Git'),
             h(ctx.components.SvgIcon, { name: 'arrow-left-solid', class: 'gp-arrow-up' }),
           ]),
-          h('button', {
-            type: 'button',
-            class: 'gp-menu-btn',
-            title: i18n.t('git-pull'),
-            'aria-label': i18n.t('git-pull'),
-            onClick: (event: MouseEvent) => {
-              event.stopPropagation()
-              void gitPull()
-            },
-          }, [
+          makeBtn(i18n.t('git-pull'), 'gp-btn-pull', () => { void gitPull() }, [
             h(ctx.components.SvgIcon, { name: 'arrow-left-solid', class: 'gp-arrow-down' }),
           ]),
         ]),

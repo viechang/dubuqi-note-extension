@@ -1,6 +1,6 @@
 {
   "name": "@viechang/extension-sublime-merge",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "displayName": "Sublime Merge",
   "displayName_ZH-CN": "Sublime Merge",
   "description": "Sublime Merge integration for Yank Note",
@@ -30,7 +30,8 @@
     "CHANGELOG.md",
     "LICENSE",
     "UPSTREAM.md",
-    "icon.png"
+    "icon.png",
+    "docs"
   ],
   "scripts": {
     "build": "vite build && node scripts/patch.mjs && node scripts/verify-dist.mjs",

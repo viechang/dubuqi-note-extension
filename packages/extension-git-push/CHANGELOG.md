@@ -1,3 +1,11 @@
+# 1.6.1 (2027-01-02)
+
+### 设置界面与菜单写入审查修复
+- 设置项迁入新版设置「扩展」分区下的独立 `Git Push` 分组（`group: git-push`），自动关闭终端开关显式声明 `format: checkbox` 以命中新版设置的复选卡布局。
+- 修复状态栏自定义入口在宿主 `<button class="status-bar-menu-trigger">` 内嵌套两个 `<button>` 的非法 HTML 结构：内层按钮改为 `<span role="button">` 并支持 Enter/Space 键盘触发，避免浏览器焦点/无障碍与事件冒泡异常；外层补充 `tips` 悬浮说明并在语言切换时自动刷新。
+- README 新增界面截图与简要说明：补充当前 Dubuqi Note 界面下的真实截图、托管到自有 registry 的图片链接与简短入口/设置位置图注（`docs/images/` 同时随包发布），并同步修正 README 中过时的「命令面板 / 旧分组路径」表述。
+
+
 # 1.6.0 (2027-01-02)
 
 ### 更新与重构

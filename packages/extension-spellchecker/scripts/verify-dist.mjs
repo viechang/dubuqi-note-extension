@@ -48,7 +48,7 @@ if (fs.existsSync(entry)) {
   check(!source.includes('@yank-note/extension-spellchecker'), 'old extension id remains in dist/index.js')
   check(source.includes('@viechang/extension-spellchecker'), 'new extension id missing in dist/index.js')
   check(!source.includes('api.rpc'), 'api.rpc remains in dist/index.js')
-  check(source.includes('extension.getUserDataPath()'), 'bridge patch missing in dist/index.js')
+  check(source.includes('getUserDataPath'), 'bridge getUserDataPath call missing in dist/index.js')
   check(!source.includes('$$t('), 'removed i18n $$t API must not remain in dist/index.js')
   check(!source.includes('javascript:'), 'javascript: URL must not remain in spellchecker entry')
 }

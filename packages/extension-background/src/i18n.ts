@@ -2,6 +2,7 @@ import type { HostCtx } from './host'
 
 export const messages = {
   en: {
+    'group-title': 'Background',
     'path-title': 'Background: image path or HTTPS URL',
     'path-desc': 'Local image file path (via desktop image bridge) or https:// image URL',
     'opacity-title': 'Background: opacity',
@@ -14,6 +15,7 @@ export const messages = {
     'toggle-load-failed': 'Failed to load background image: %s',
   },
   'zh-CN': {
+    'group-title': '背景图片',
     'path-title': '背景：图片路径或 HTTPS 地址',
     'path-desc': '本地图片文件路径（经桌面端图片桥读取）或 https:// 图片地址',
     'opacity-title': '背景：不透明度',
@@ -26,6 +28,7 @@ export const messages = {
     'toggle-load-failed': '背景图加载失败：%s',
   },
   'zh-TW': {
+    'group-title': '背景圖片',
     'path-title': '背景：圖片路徑或 HTTPS 網址',
     'path-desc': '本機圖片檔案路徑（經桌面端圖片橋讀取）或 https:// 圖片網址',
     'opacity-title': '背景：不透明度',
@@ -38,6 +41,7 @@ export const messages = {
     'toggle-load-failed': '背景圖載入失敗：%s',
   },
   ru: {
+    'group-title': 'Фоновое изображение',
     'path-title': 'Фон: путь к изображению или HTTPS URL',
     'path-desc': 'Путь к локальному файлу изображения или URL https://',
     'opacity-title': 'Фон: непрозрачность',

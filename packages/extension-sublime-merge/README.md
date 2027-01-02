@@ -8,9 +8,11 @@ Open git repository, file history in sublime merge by right click.
 
 使用右键在 Sublime Merge 中打开 git 仓库、文件历史。
 
-## Screenshots
+## 截图说明
 
-![image](https://user-images.githubusercontent.com/7115690/167248107-a8106dad-7357-4748-837e-1befce2b935d.png)
+![Sublime Merge 右键菜单入口截图](https://registry.dubuqi.cn/assets/sublime-merge/sublime-merge.png)
+
+图中是文件树右键菜单：底部新增带历史图标的「在 Sublime Merge 中显示历史」（目录节点则显示「在 Sublime Merge 中打开」）。此外标签页右键「文件 ▸」和底部状态栏「工具 → 在 Sublime Merge 中打开当前仓库」也有入口；`smerge` 命令路径在「设置 → 扩展 → Sublime Merge」分组配置。命令执行统一走主进程窄桥（服务端拼装参数并做仓库边界校验），启动失败时会弹出单个干净提示并询问是否跳转对应设置项。
 
 ## Dubuqi Note 补充说明
 

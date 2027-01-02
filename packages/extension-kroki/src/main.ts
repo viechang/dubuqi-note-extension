@@ -46,7 +46,7 @@ registerPlugin({
 
     const applySchema = () => {
       ctx.setting.changeSchema((schema) => {
-        ensureSettingGroup(schema, 'plugin', 'Plugin')
+        ensureSettingGroup(schema, 'kroki', 'Kroki')
         schema.properties[settingKeyKrokiUrl] = {
           title: i18n.t('kroki.image-url'),
           type: 'string',
@@ -56,7 +56,7 @@ registerPlugin({
             { label: defaultKrokiImgUrl, value: defaultKrokiImgUrl },
             { label: localKrokiExampleUrl, value: localKrokiExampleUrl },
           ],
-          group: 'plugin',
+          group: 'kroki',
           required: true,
         }
       })

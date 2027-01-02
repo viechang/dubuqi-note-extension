@@ -1,3 +1,13 @@
+# 1.6.3 (2027-01-02)
+
+### 设置界面与菜单写入审查修复
+- 源码直接调用主进程窄桥 `__YN_BRIDGE__.extension.openInSublimeMerge({ repo, path, type })`（主进程负责读取 `plugin.sublime-merge.smg-path` 拼装 `log` 参数、校验仓库边界与 `execFile`），不再拼接含反引号 `` quote `` 的 shell 字符串或经 `api.rpc` 执行 Node 代码；移除原依赖压缩变量名的后处理 `patch.mjs` 替换逻辑（改为幂等产物断言）。
+- 设置项迁入新版设置「扩展」分区下独立的 `Sublime Merge` 分组（`group: sublime-merge`），补充路径说明与 placeholder，支持 `I18N_CHANGE_LANGUAGE` 刷新；补全 `zh-TW`、`ru` 四语言菜单与设置文案。
+- 文件树与标签右键菜单项补充原生图标 `history-solid` / `folder-open-solid` 与稳定 `id`（不再带 `Date.now()` 或前导冗余分隔线）；目录右键支持任意子目录（原仅根目录）；树节点悬浮按钮图标改用原生 `history-solid` 图标名；状态栏「工具」菜单新增「在 Sublime Merge 中打开当前仓库」入口（`order: 320`）。
+- 启动失败时收敛为**单个确认对话框**（不再叠加 5 秒 warning toast），并通过 `cleanBridgeErrorMessage`（配单测）剥离 `Error invoking remote method '...':` IPC 包装与多层 `Error:` 前缀，展示干净的中文/本地化原因说明；用户确认后才经 `showSettingPanel` 深链定位到 Smerge 路径设置项。
+- README 新增界面截图与简要说明：补充当前 Dubuqi Note 界面下的真实截图、托管到自有 registry 的图片链接与简短入口/设置位置图注（`docs/images/` 同时随包发布），并同步修正 README 中过时的「命令面板 / 旧分组路径」表述。
+
+
 # 1.6.2 (2027-01-01)
 
 ### Fixes

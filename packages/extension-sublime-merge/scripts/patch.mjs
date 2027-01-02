@@ -1,10 +1,8 @@
 /**
- * Dubuqi Note 内置补丁：让 Sublime Merge 扩展适配主进程窄桥。
+ * Dubuqi Note 构建后校验（原后处理字符串补丁已下沉到 src/main.ts 源码直接调用窄桥）。
  *
- * 上游产物通过 `ctx.api.rpc` 在渲染层拼接并执行 Node 代码调用 Sublime Merge；
- * Dubuqi Note 收紧了渲染层权限，这里在构建后把该调用替换为
- * `__YN_BRIDGE__.extension.openInSublimeMerge({ repo, path, type })`。
- * 脚本是确定性、幂等的。
+ * 这里不再对压缩后的 JS 做基于变量名/索引的字符串替换，只做确定性断言：
+ * 产物必须直接包含窄桥 openInSublimeMerge 调用且不含已删除的 api.rpc。
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -25,26 +23,8 @@ if (!fs.existsSync(file)) {
 const source = fs.readFileSync(file, 'utf8')
 const newId = '@viechang/extension-sublime-merge'
 
-if (source.includes('b.extension.openInSublimeMerge')) {
-  if (source.includes('api.rpc')) fail('bundle still contains api.rpc')
-  console.log('[patch] Sublime Merge bridge patch: already applied')
-  process.exit(0)
-}
+if (source.includes('api.rpc')) fail('bundle still contains api.rpc')
+if (!source.includes('openInSublimeMerge')) fail('bundle is missing bridge openInSublimeMerge call')
+if (!source.includes(newId)) fail(`bundle does not contain new extension id: ${newId}`)
 
-const start = source.indexOf("i.api.rpc(`return require('util')")
-if (start < 0) {
-  fail('api.rpc util pattern not found')
-}
-const end = source.indexOf('`).catch(', start)
-if (end < 0) {
-  fail('api.rpc end marker not found')
-}
-
-const replacement = '(()=>{const b=globalThis.__YN_BRIDGE__;return b&&b.extension&&typeof b.extension.openInSublimeMerge==="function"?b.extension.openInSublimeMerge({repo:e.repo,path:e.path,type:e.type}):Promise.reject(new Error("Sublime Merge is only available in Dubuqi Note desktop"))})()'
-const next = source.slice(0, start) + replacement + source.slice(end + 2)
-
-if (next.includes('api.rpc')) fail('bundle still contains api.rpc after patch')
-if (!next.includes(newId)) fail(`bundle does not contain new extension id: ${newId}`)
-
-fs.writeFileSync(file, next)
-console.log('[patch] Sublime Merge bridge patch: applied')
+console.log('[patch] Sublime Merge bridge check passed (native source bridge, no post-build rewrite needed)')

@@ -3,7 +3,7 @@ import { registerPlugin } from './host'
 import DrawioCustomEditor from './DrawioCustomEditor.vue'
 import { createDrawioMarkdownPlugin } from './drawio'
 import { createDrawioI18n } from './i18n'
-import { buildInitialDrawioSvg, INITIAL_DRAWIO_XML, isDrawioFilePath, MINIMAL_PNG_BASE64 } from './drawio-core'
+import { buildInitialDrawioSvg, INITIAL_DRAWIO_XML, isDrawioFilePath, MINIMAL_PNG_BASE64, openDocWithCustomEditor } from './drawio-core'
 import { buildDrawioEditorUrl, drawioEditorState } from './editor-state'
 
 const extensionId = __EXTENSION_ID__
@@ -63,6 +63,16 @@ registerPlugin({
       ],
     })
 
+    const openWithEditor = (file: HostDoc) => {
+      openDocWithCustomEditor({
+        switchDoc: doc => Promise.resolve(ctx.doc.switchDoc(doc)),
+        getCurrentFile: () => ctx.store.state.currentFile,
+        switchEditor: name => ctx.editor.switchEditor(name),
+      }, file, 'drawio').catch(error => {
+        ctx.ui.useToast().show('warning', String(error instanceof Error ? error.message : error), 4000)
+      })
+    }
+
     // 文件树右键菜单：支持直接在当前标签打开 Draw.io 编辑器或新窗口编辑
     ctx.tree.tapContextMenus((items, node) => {
       if (node.type === 'file' && isDrawioFilePath(node.path)) {
@@ -71,15 +81,14 @@ registerPlugin({
           {
             id: `${extensionId}-open-editor-tree`,
             type: 'normal',
+            icon: 'pen-solid',
             label: i18n.t('edit-with-drawio'),
-            onClick: () => {
-              void ctx.doc.switchDoc(file)
-              ctx.editor.switchEditor('drawio')
-            },
+            onClick: () => openWithEditor(file),
           },
           {
             id: `${extensionId}-open-new-window-tree`,
             type: 'normal',
+            icon: 'menu-external',
             label: i18n.t('edit-in-new-window'),
             onClick: () => {
               ctx.env.openWindow(buildDrawioEditorUrl(file), '_blank', { alwaysOnTop: false })
@@ -104,12 +113,10 @@ registerPlugin({
         {
           id: `${extensionId}-edit-with-drawio`,
           type: 'normal',
+          icon: 'pen-solid',
           ellipsis: false,
           label: i18n.t('edit-with-drawio'),
-          onClick: () => {
-            void ctx.doc.switchDoc(file)
-            ctx.editor.switchEditor('drawio')
-          },
+          onClick: () => openWithEditor(file),
         },
       )
     })

@@ -6,6 +6,7 @@ import {
   escapeHtmlAttr,
   isDrawioFilePath,
   normalizePngBase64Payload,
+  openDocWithCustomEditor,
   resolveDrawioViewerSource,
 } from '../drawio-core'
 
@@ -48,4 +49,24 @@ describe('drawio-core helpers', () => {
     expect(decodeSvgExportPayload(b64)).toBe(rawSvg)
     expect(normalizePngBase64Payload('data:image/png;base64,AAAA\n')).toBe('AAAA')
   })
+
+  it('openDocWithCustomEditor awaits switchDoc before switchEditor and skips if cancelled', async () => {
+    const order: string[] = []
+    let current: { repo: string, path: string } | null = { repo: 'r', path: '/old.md' }
+    const ok = await openDocWithCustomEditor({
+      switchDoc: async f => { order.push('switchDoc'); await Promise.resolve(); current = { repo: f.repo, path: f.path }; order.push('switched') },
+      getCurrentFile: () => current,
+      switchEditor: name => { order.push('switchEditor:' + name) },
+    }, { repo: 'r', path: '/a.drawio' }, 'drawio')
+    expect(ok).toBe(true)
+    expect(order).toEqual(['switchDoc', 'switched', 'switchEditor:drawio'])
+
+    const cancelled = await openDocWithCustomEditor({
+      switchDoc: async () => {},
+      getCurrentFile: () => current,
+      switchEditor: name => { order.push('should-not:' + name) },
+    }, { repo: 'r', path: '/other.drawio' }, 'drawio')
+    expect(cancelled).toBe(false)
+    expect(order).not.toContain('should-not:drawio')
+  });
 })

@@ -6,8 +6,11 @@
 
 This extension integrates [Reveal.js](https://revealjs.com/) into Dubuqi Note (based on Yank Note).
 
-## Screenshots
-![image](https://user-images.githubusercontent.com/7115690/178923561-85fa9fb0-d997-4dcd-bc33-48713cecf01f.png)
+## 截图说明
+
+![Reveal.js 幻灯片预览截图](https://registry.dubuqi.cn/assets/reveal-js/reveal-js.png)
+
+图中右侧为切换到 `Reveal.js` 预览器后的幻灯片效果（示例使用 `moon` 主题并按 `---` 自动分页），左侧为对应 Markdown 源码。除了在文档 front-matter 中设置 `defaultPreviewer: 'Reveal.js'`，也可直接点击标签栏右上角「切换预览器」图标选择 `Reveal.js`；底部状态栏「工具」菜单中提供「使用 Reveal.js 演示」与「使用 Reveal.js 打印」入口（文案已补齐四语言）。
 
 ## Usage
 

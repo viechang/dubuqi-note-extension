@@ -7,11 +7,27 @@ export default ctx.i18n.createI18n({
     'edit-in-new-window': 'Edit in New Window (Repl App)',
     'file-type': 'File Type: ',
     'vue-file': 'Vue Repl Application File',
+    'applet-error': 'Vue applet failed to load.',
   },
   'zh-CN': {
     'create-file': '创建 Repl App 文件',
     'edit-in-new-window': '在新窗口中编辑 (Repl App)',
     'vue-file': 'Vue Repl 应用文件',
     'file-type': '文件类型: ',
-  }
+    'applet-error': 'Vue 小工具加载失败。',
+  },
+  'zh-TW': {
+    'create-file': '建立 Repl App 檔案',
+    'edit-in-new-window': '在新視窗中編輯 (Repl App)',
+    'vue-file': 'Vue Repl 應用檔案',
+    'file-type': '檔案類型: ',
+    'applet-error': 'Vue 小工具載入失敗。',
+  },
+  ru: {
+    'create-file': 'Создать файл Repl App',
+    'edit-in-new-window': 'Редактировать в новом окне (Repl App)',
+    'vue-file': 'Файл приложения Vue Repl',
+    'file-type': 'Тип файла: ',
+    'applet-error': 'Не удалось загрузить виджет Vue.',
+  },
 })

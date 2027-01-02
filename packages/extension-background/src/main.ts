@@ -1,4 +1,4 @@
-import { errorMessage, getBridge, registerPlugin } from './host'
+import { ensureSettingGroup, errorMessage, getBridge, registerPlugin } from './host'
 import {
   BackgroundApplier,
   classifyBackgroundInput,
@@ -63,13 +63,12 @@ registerPlugin({
 
     const applySchema = () => {
       ctx.setting.changeSchema((schema) => {
-        if (!schema.groups.some(g => g.value === 'appearance')) {
-          schema.groups.push({ value: 'appearance', label: 'Appearance' })
-        }
+        // 独立分组（归属新版设置左侧导航「扩展」区，位于 background 专属区块，不混入系统外观分区）
+        ensureSettingGroup(schema, 'background', i18n.t('group-title'))
         schema.properties[PATH_KEY] = {
           title: i18n.t('path-title'),
           description: i18n.t('path-desc'),
-          group: 'appearance',
+          group: 'background',
           type: 'string',
           defaultValue: '',
           openDialogOptions: {
@@ -80,7 +79,7 @@ registerPlugin({
         schema.properties[OPACITY_KEY] = {
           title: i18n.t('opacity-title'),
           description: i18n.t('opacity-desc'),
-          group: 'appearance',
+          group: 'background',
           type: 'number',
           defaultValue: DEFAULT_OPACITY,
           format: 'range',

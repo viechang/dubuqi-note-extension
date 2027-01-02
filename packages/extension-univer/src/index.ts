@@ -486,11 +486,11 @@ export function createExtensionPlugin (ctx: ExtensionCtx) {
       if (typeof registerCtx.doc?.registerDocCategory === 'function') {
         registerCtx.doc.registerDocCategory({
           category: 'univer',
-          displayName: 'Univer',
+          get displayName () { return 'Univer' },
           types: [
             {
               id: 'univer-file',
-              displayName: extT('sheet-type-name'),
+              get displayName () { return extT('sheet-type-name') },
               extension: [UNIVER_FILE_EXTENSION],
               plain: true,
               buildNewContent: () => createDefaultWorkbookContent(),

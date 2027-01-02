@@ -1,6 +1,6 @@
 {
   "name": "@viechang/extension-openai",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "displayName": "OpenAI Assistant",
   "description": "OpenAI-compatible AI writing assistant (Chat / Edit / Completion)",
   "displayName_ZH-CN": "OpenAI 写作助手",
@@ -31,7 +31,8 @@
     "CHANGELOG.md",
     "LICENSE",
     "UPSTREAM.md",
-    "icon.svg"
+    "icon.svg",
+    "docs"
   ],
   "scripts": {
     "build": "node scripts/build.mjs && node scripts/post-build.mjs && node scripts/verify-dist.mjs",

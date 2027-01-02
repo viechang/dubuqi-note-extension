@@ -5,6 +5,7 @@ import {
   extractLibraryItems,
   isExcalidrawFilePath,
   isValidEmbeddableLink,
+  openDocWithCustomEditor,
   sanitizeFontFamily,
   stripBase64DataUrlPrefix,
 } from '../excalidraw-core'
@@ -47,4 +48,24 @@ describe('excalidraw-core helpers', () => {
     expect(stripBase64DataUrlPrefix('data:image/png;base64,AA\nBB')).toBe('AABB')
     expect(stripBase64DataUrlPrefix('AA\nBB')).toBe('AABB')
   })
+
+  it('openDocWithCustomEditor awaits switchDoc before switchEditor and skips if cancelled', async () => {
+    const order: string[] = []
+    let current: { repo: string, path: string } | null = { repo: 'r', path: '/old.md' }
+    const ok = await openDocWithCustomEditor({
+      switchDoc: async f => { order.push('switchDoc'); await Promise.resolve(); current = { repo: f.repo, path: f.path }; order.push('switched') },
+      getCurrentFile: () => current,
+      switchEditor: name => { order.push('switchEditor:' + name) },
+    }, { repo: 'r', path: '/a.excalidraw' }, 'excalidraw')
+    expect(ok).toBe(true)
+    expect(order).toEqual(['switchDoc', 'switched', 'switchEditor:excalidraw'])
+
+    const cancelled = await openDocWithCustomEditor({
+      switchDoc: async () => {},
+      getCurrentFile: () => current,
+      switchEditor: name => { order.push('should-not:' + name) },
+    }, { repo: 'r', path: '/other.excalidraw' }, 'excalidraw')
+    expect(cancelled).toBe(false)
+    expect(order).not.toContain('should-not:excalidraw')
+  });
 })

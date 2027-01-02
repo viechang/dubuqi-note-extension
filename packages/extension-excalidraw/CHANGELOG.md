@@ -1,3 +1,11 @@
+# 1.8.1 (2027-01-02)
+
+### 设置界面与菜单写入审查修复
+- 修复文件树右键与预览图右键「使用 Excalidraw 编辑」在跨文件/未打开文件场景下偶发切回默认编辑器的竞态：旧实现并发执行 `void switchDoc()` 与同步 `switchEditor()`，被宿主 `DOC_BEFORE_SWITCH` 的 `changeEditor` 重算覆盖；现统一通过 `openDocWithCustomEditor` 在 `await switchDoc` 完成并确认当前文件已到达目标后再 `switchEditor`（若用户在保存确认框取消则不强切）。
+- 手写字体设置迁入新版设置「扩展」分区下独立的 `Excalidraw` 分组（`group: excalidraw`）；右键菜单项补齐原生图标名（`pen-solid` / `menu-external`）以对齐菜单图标列。
+- README 新增界面截图与简要说明：补充当前 Dubuqi Note 界面下的真实截图、托管到自有 registry 的图片链接与简短入口/设置位置图注（`docs/images/` 同时随包发布），并同步修正 README 中过时的「命令面板 / 旧分组路径」表述。
+
+
 # 1.8.0 (2027-01-02)
 
 ### 系统重构与依赖升级

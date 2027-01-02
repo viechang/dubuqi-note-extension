@@ -1,7 +1,8 @@
 import { BaseCustomEditor, Ctx, registerPlugin } from '@yank-note/runtime-api'
 import type { Components, CustomEditorCtx, Doc } from '@yank-note/runtime-api/types/types/renderer/types'
 import i18n from './i18n'
-import { MarkdownItPlugin, buildEditorUrl, getEditorPath } from './lib'
+import { buildEditorUrl, getEditorPath } from './lib'
+import { MarkdownItPlugin } from './applet'
 import appSrc from './vue/template/src/App.vue?raw'
 
 const extensionName = __EXTENSION_ID__
@@ -68,12 +69,17 @@ function initCustomEditor (ctx: Ctx) {
 
   class ReplEditor extends BaseCustomEditor {
     name = 'repl'
-    displayName = 'Repl'
+    get displayName () {
+      return 'Repl'
+    }
     hiddenPreview = true
     supportedFileTypes = ['.vueapp.zip']
-    labels = {
-      createFile: i18n.t('create-file'),
-      openFile: i18n.t('edit-in-new-window'),
+    // 每次右键菜单打开时由 BaseCustomEditor tapper 读取 this.labels，getter 保证语言切换后即时刷新
+    get labels () {
+      return {
+        createFile: i18n.t('create-file'),
+        openFile: i18n.t('edit-in-new-window'),
+      }
     }
 
     buildEditorUrl (ctx: CustomEditorCtx) {
@@ -120,11 +126,11 @@ registerPlugin({
     if ('registerDocCategory' in ctx.doc) {
       ctx.doc.registerDocCategory({
         category: 'repl',
-        displayName: 'Repl Application',
+        get displayName () { return 'Repl Application' },
         types: [
           {
             id: 'repl-vueapp',
-            displayName: i18n.t('vue-file'),
+            get displayName () { return i18n.t('vue-file') },
             extension: ['.vueapp.zip'] as [FileTypes],
             buildNewContent: async () => {
               return (await fetch(getEditorPath('vue-project.zip'))).blob()

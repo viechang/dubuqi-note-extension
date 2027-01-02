@@ -73,3 +73,31 @@ export function stripBase64DataUrlPrefix (input: string): string {
   const m = /^data:[^;]+;base64,/i.exec(trimmed)
   return m ? trimmed.slice(m[0].length).replace(/\s+/g, '') : trimmed.replace(/\s+/g, '')
 }
+
+export interface SwitchDocFileLike {
+  repo: string
+  path: string
+}
+
+/**
+ * 按严格顺序先切换文档、确认目标文档已生效后再切换自定义编辑器。
+ * 直接 `void switchDoc(file); switchEditor(name)` 会在切换未完成时先改编辑器，随后被宿主
+ * `changeEditor`（`DOC_BEFORE_SWITCH`）重算可用编辑器列表而覆盖回默认编辑器。
+ */
+export async function openDocWithCustomEditor<T extends SwitchDocFileLike> (
+  deps: {
+    switchDoc: (doc: T) => Promise<unknown>
+    getCurrentFile: () => { repo: string, path: string } | null | undefined
+    switchEditor: (name: string) => void
+  },
+  file: T,
+  editorName: string,
+): Promise<boolean> {
+  await deps.switchDoc(file)
+  const current = deps.getCurrentFile()
+  if (!current || current.repo !== file.repo || current.path !== file.path) {
+    return false
+  }
+  deps.switchEditor(editorName)
+  return true
+}

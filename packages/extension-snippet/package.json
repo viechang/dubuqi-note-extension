@@ -1,6 +1,6 @@
 {
   "name": "@viechang/extension-snippet",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "displayName": "Text Snippet",
   "description": "Insert text snippet quickly",
   "displayName_ZH-CN": "文本片段",
@@ -28,7 +28,8 @@
     "CHANGELOG.md",
     "LICENSE",
     "UPSTREAM.md",
-    "icon.png"
+    "icon.png",
+    "docs"
   ],
   "scripts": {
     "build": "node scripts/build.mjs && node scripts/post-build.mjs && node scripts/verify-dist.mjs",

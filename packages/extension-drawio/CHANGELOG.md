@@ -1,3 +1,11 @@
+# 2.8.2 (2027-01-02)
+
+### 设置界面与菜单写入审查修复
+- 修复文件树右键与预览图右键「使用 Draw.io 编辑」在跨文件/未打开文件场景下被宿主 `changeEditor` 覆盖回默认编辑器的竞态：新增纯函数编排 `openDocWithCustomEditor`（配单测），先 `await switchDoc` 并校验 `currentFile` 已到达目标（取消保存确认时不切），再 `switchEditor("drawio")`。
+- 文件树与预览图右键菜单项补充原生图标 `pen-solid` / `menu-external`，与新版 `ContextMenu` 图标列对齐。
+- README 新增界面截图与简要说明：补充当前 Dubuqi Note 界面下的真实截图、托管到自有 registry 的图片链接与简短入口/设置位置图注（`docs/images/` 同时随包发布），并同步修正 README 中过时的「命令面板 / 旧分组路径」表述。
+
+
 # 2.8.1 (2027-01-02)
 
 ### 系统重构与依赖升级

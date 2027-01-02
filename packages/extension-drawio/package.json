@@ -1,6 +1,6 @@
 {
   "name": "@viechang/extension-drawio",
-  "version": "2.8.1",
+  "version": "2.8.2",
   "displayName": "Drawio",
   "description": "Draw.io diagram editor integration",
   "displayName_ZH-CN": "Drawio 流程图",
@@ -30,7 +30,8 @@
     "CHANGELOG.md",
     "LICENSE",
     "UPSTREAM.md",
-    "icon.svg"
+    "icon.svg",
+    "docs"
   ],
   "scripts": {
     "build": "node scripts/build.mjs && node scripts/post-build.mjs && node scripts/verify-dist.mjs",

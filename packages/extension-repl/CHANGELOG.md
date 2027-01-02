@@ -1,3 +1,13 @@
+# 1.4.3 (2027-01-02)
+
+### 设置界面与菜单写入审查修复
+- `displayName` 与 `labels` 改为 getter、`registerDocCategory` 的 `displayName` 改为 getter：右键菜单每次打开时读取最新语言文案，「切换编辑器」与「新建文件」弹窗标签随语言切换更新。
+- 补齐 `zh-TW`、`ru` 菜单与对话框文案；确认宿主在标签右键「文件 ▸」与文件树右键聚合层统一清理首尾/相邻分隔线后，自定义编辑器菜单项在 `file-actions` 与文件树右键中无孤线。
+- 新增跨平台构建脚本 `scripts/vite-build.mjs`，替代 POSIX `env NODE_ENV=...` 前缀（修复 Windows 下无法执行 `npm run build` 的问题），保持 `build` 全流程在 Windows 与 Linux CI 行为一致。
+- 将原由 `scripts/patch.mjs` 在压缩产物 `main/index.js` 上做变量名敏感字符串替换注入的 Applet 沙箱组件下沉到源码 `src/applet.ts`（独立模块，不污染经 `lib.ts` 间接进入编辑器子页面的模块图），完整保留沙箱属性、opaque origin 与 `event.source` 校验、toast/resize 限流与属性白名单；同时修复原模板用小写 `onload` 作为 Vue `h()` props 会被当普通 HTML 属性写成内联 `onload="..."` 触发 CSP 拦截的问题（改用 `onLoad` / `onError`）。`patch.mjs` 的 `main/index.js` 部分改为头部标记注入与安全断言。
+- README 新增界面截图与简要说明：补充当前 Dubuqi Note 界面下的真实截图、托管到自有 registry 的图片链接与简短入口/设置位置图注（`docs/images/` 同时随包发布），并同步修正 README 中过时的「命令面板 / 旧分组路径」表述。
+
+
 # 1.4.2 (2027-01-01)
 
 ### Fixes

@@ -1,6 +1,6 @@
 {
   "name": "@viechang/extension-spellchecker",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "displayName": "Spell Checker",
   "displayName_ZH-CN": "拼写检查",
   "description": "Check spelling in the editor",
@@ -30,7 +30,8 @@
     "CHANGELOG.md",
     "LICENSE",
     "UPSTREAM.md",
-    "icon.svg"
+    "icon.svg",
+    "docs"
   ],
   "scripts": {
     "build": "vite build && node scripts/patch.mjs && node scripts/verify-dist.mjs",

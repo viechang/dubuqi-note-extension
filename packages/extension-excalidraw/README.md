@@ -4,6 +4,12 @@
 
 手绘风格绘图编辑器集成（基于最新 `@excalidraw/excalidraw 0.18.1` 与 `React 19` 源码构建，全部脚本、语言包、字体本地离线分发）。
 
+## 截图说明
+
+![Excalidraw 手绘编辑器截图](https://registry.dubuqi.cn/assets/excalidraw/excalidraw.png)
+
+图中是内嵌的 Excalidraw `0.18` 手绘画布与工具栏（支持矩形、菱形、椭圆、箭头、素材库等完整工具，所有手写字体本地离线加载）。新建 `.excalidraw` / `.excalidraw.svg` / `.excalidraw.png` 或在文件树右键「使用 Excalidraw 编辑」即可进入；如需替换手写字体，可在「设置 → 扩展 → Excalidraw」分组修改手写字体项（实时生效且不会重载丢失未保存内容）。
+
 ## 功能
 
 - **新建文件**：在「新建文件」对话框中选择 `.excalidraw`（源 JSON）、`.excalidraw.svg`（带场景源数据的 SVG）或 `.excalidraw.png`（带场景源数据的 PNG）。
