@@ -298,8 +298,12 @@ export interface ContextMenuItem {
   id?: string
   type: 'normal' | 'separator'
   label?: string
+  checked?: boolean
+  icon?: string
   ellipsis?: boolean
   hidden?: boolean
+  disabled?: boolean
+  accent?: boolean
   order?: number
   onClick?: (...args: never[]) => unknown
   [key: string]: unknown
@@ -431,6 +435,7 @@ export interface HostCtx {
   }
   action: {
     registerAction: (action: HostAction) => HostAction
+    removeAction?: (name: string) => void
     getActionHandler: (name: string) => (...args: unknown[]) => unknown
   }
   keybinding: {
@@ -450,6 +455,9 @@ export interface HostCtx {
   editor: {
     registerCustomEditor: (editor: CustomEditorDefinition, override?: boolean) => void
     switchEditor: (name: string) => void
+    getValue?: () => string
+    setValue?: (value: string) => void
+    isDefault?: () => boolean
     triggerSave: () => void
     getEditor: () => CodeEditorLike
     getMonaco: () => MonacoLike
@@ -472,6 +480,8 @@ export interface HostCtx {
   workbench: {
     FileTabs: {
       tapTabContextMenus: (tapper: (items: ContextMenuItem[], tab: { payload?: { file?: HostDoc } }) => void) => void
+      removeTabContextMenuTapper?: (tapper: (items: ContextMenuItem[], tab: { payload?: { file?: HostDoc } }) => void) => void
+      refreshActionBtns?: () => void
     }
   }
   statusBar: {

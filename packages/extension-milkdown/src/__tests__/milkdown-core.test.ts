@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  buildTabMenuEntry,
+  decideEditorSwitch,
   getDocUri,
   isAbsoluteOrProtocolSrc,
   normalizePosixPath,
   resolveImageDisplaySrc,
   resolveRelativePosix,
+  resolveSourceEditorName,
   shouldReloadEditor,
 } from '../milkdown-core'
 
@@ -79,5 +82,34 @@ describe('milkdown-core pure helpers', () => {
     const file = { repo: 'main', path: '/notes/doc.md' }
     expect(resolveImageDisplaySrc('./pic.png', file, build)).toContain(encodeURIComponent('/notes/pic.png'))
     expect(resolveImageDisplaySrc('https://example.com/p.png', file, build)).toBe('https://example.com/p.png')
+  })
+})
+
+describe('milkdown entry helpers', () => {
+  it('resolves source editor name preferring registered markdown editor', () => {
+    expect(resolveSourceEditorName(['milkdown', 'default-markdown-editor'])).toBe('default-markdown-editor')
+    expect(resolveSourceEditorName(['milkdown'])).toBe('default')
+  })
+
+  it('decides toggle/wysiwyg/source switch targets and rejects non-markdown', () => {
+    expect(decideEditorSwitch({ intent: 'toggle', isMarkdown: false, currentEditor: 'milkdown' })).toEqual({ ok: false, reason: 'not-markdown' })
+    expect(decideEditorSwitch({ intent: 'toggle', isMarkdown: true, currentEditor: 'default-markdown-editor', availableEditorNames: ['default-markdown-editor'] }))
+      .toEqual({ ok: true, targetEditor: 'milkdown' })
+    expect(decideEditorSwitch({ intent: 'toggle', isMarkdown: true, currentEditor: 'milkdown', availableEditorNames: ['default-markdown-editor', 'milkdown'] }))
+      .toEqual({ ok: true, targetEditor: 'default-markdown-editor' })
+    expect(decideEditorSwitch({ intent: 'wysiwyg', isMarkdown: true, currentEditor: 'milkdown' })).toEqual({ ok: false, reason: 'already-target' })
+    expect(decideEditorSwitch({ intent: 'source', isMarkdown: true, currentEditor: 'default-markdown-editor', availableEditorNames: ['default-markdown-editor'] }))
+      .toEqual({ ok: false, reason: 'already-target' })
+  })
+
+  it('builds tab context menu entries only for markdown with active state', () => {
+    const labels = { open: '使用 Milkdown', active: 'Milkdown 所见即所得' }
+    expect(buildTabMenuEntry({ isMarkdown: false, isActiveTab: true, currentEditor: 'default', labels })).toBeNull()
+    const normal = buildTabMenuEntry({ isMarkdown: true, isActiveTab: true, currentEditor: 'default-markdown-editor', labels })
+    expect(normal).toMatchObject({ id: 'milkdown-wysiwyg', label: '使用 Milkdown', checked: false })
+    const active = buildTabMenuEntry({ isMarkdown: true, isActiveTab: true, currentEditor: 'milkdown', labels })
+    expect(active).toMatchObject({ id: 'milkdown-wysiwyg', label: 'Milkdown 所见即所得', checked: true })
+    const otherTab = buildTabMenuEntry({ isMarkdown: true, isActiveTab: false, currentEditor: 'milkdown', labels })
+    expect(otherTab).toMatchObject({ label: '使用 Milkdown', checked: false })
   })
 })

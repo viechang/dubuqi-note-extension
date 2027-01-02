@@ -1,10 +1,10 @@
 {
   "name": "@viechang/extension-milkdown",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "displayName": "Milkdown",
-  "description": "WYSIWYG Markdown Editor",
+  "description": "WYSIWYG Markdown editor based on Milkdown 8, with formula, table and source-switch support",
   "displayName_ZH-CN": "Milkdown 所见即所得编辑器",
-  "description_ZH-CN": "基于 Milkdown 的所见即所得 Markdown 编辑器",
+  "description_ZH-CN": "基于 Milkdown 8 的 Markdown 所见即所得编辑器，支持公式、表格、代码高亮与一键源码切换",
   "author": {
     "name": "Dubuqi Note"
   },
@@ -28,6 +28,7 @@
   "files": [
     "main",
     "editor",
+    "docs",
     "README.md",
     "CHANGELOG.md",
     "LICENSE",

@@ -3,6 +3,73 @@ export interface FileIdentity {
   path: string
 }
 
+export const MILKDOWN_EDITOR_NAME = 'milkdown'
+export const DEFAULT_SOURCE_EDITOR_NAME = 'default-markdown-editor'
+export const LEGACY_DEFAULT_EDITOR_NAME = 'default'
+
+export type SwitchIntent = 'wysiwyg' | 'source' | 'toggle'
+
+export interface SwitchDecisionInput {
+  intent: SwitchIntent
+  isMarkdown: boolean
+  currentEditor?: string
+  availableEditorNames?: string[]
+}
+
+export interface SwitchDecision {
+  ok: boolean
+  reason?: 'not-markdown' | 'already-target'
+  targetEditor?: string
+}
+
+/**
+ * 切回源码时优先使用宿主注册的 Markdown 默认编辑器名（`default-markdown-editor`），
+ * 使切换菜单的勾选态与 `displayName` 保持一致；找不到时回退宿主通用兜底名 `'default'`。
+ */
+export function resolveSourceEditorName (availableEditorNames: string[] = []): string {
+  return availableEditorNames.includes(DEFAULT_SOURCE_EDITOR_NAME)
+    ? DEFAULT_SOURCE_EDITOR_NAME
+    : LEGACY_DEFAULT_EDITOR_NAME
+}
+
+export function decideEditorSwitch (input: SwitchDecisionInput): SwitchDecision {
+  if (!input.isMarkdown) return { ok: false, reason: 'not-markdown' }
+  const current = input.currentEditor || ''
+  const target = input.intent === 'toggle'
+    ? (current === MILKDOWN_EDITOR_NAME ? resolveSourceEditorName(input.availableEditorNames) : MILKDOWN_EDITOR_NAME)
+    : (input.intent === 'source' ? resolveSourceEditorName(input.availableEditorNames) : MILKDOWN_EDITOR_NAME)
+
+  const goingWysiwyg = target === MILKDOWN_EDITOR_NAME
+  if (goingWysiwyg && current === MILKDOWN_EDITOR_NAME) return { ok: false, reason: 'already-target' }
+  if (!goingWysiwyg && current && current !== MILKDOWN_EDITOR_NAME && input.intent === 'source') {
+    return { ok: false, reason: 'already-target' }
+  }
+  return { ok: true, targetEditor: target }
+}
+
+export interface TabMenuEntryLabels {
+  open: string
+  active: string
+}
+
+/** 构造标签页右键菜单中的 Milkdown 入口项（纯函数，非 Markdown 标签返回 null）。 */
+export function buildTabMenuEntry (input: {
+  isMarkdown: boolean
+  isActiveTab: boolean
+  currentEditor?: string
+  labels: TabMenuEntryLabels
+}): { type: 'normal', id: string, label: string, checked: boolean, icon: string } | null {
+  if (!input.isMarkdown) return null
+  const isActiveWysiwyg = input.isActiveTab && input.currentEditor === MILKDOWN_EDITOR_NAME
+  return {
+    type: 'normal',
+    id: 'milkdown-wysiwyg',
+    label: isActiveWysiwyg ? input.labels.active : input.labels.open,
+    checked: isActiveWysiwyg,
+    icon: 'pen-solid',
+  }
+}
+
 export function getDocUri (doc: { repo?: string, path?: string } | null | undefined): string {
   if (!doc || !doc.repo || !doc.path) return ''
   return `${doc.repo}\u0000${doc.path}`
