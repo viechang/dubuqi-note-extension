@@ -1,10 +1,10 @@
 {
   "name": "@viechang/extension-snippet",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "displayName": "Text Snippet",
   "description": "Insert text snippet quickly",
   "displayName_ZH-CN": "文本片段",
-  "description_ZH-CN": "快速输入文本片段",
+  "description_ZH-CN": "管理文本片段并通过触发词快速输入",
   "author": {
     "name": "zhyipeng"
   },
@@ -19,8 +19,8 @@
   "style": "./dist/style.css",
   "icon": "./icon.png",
   "engines": {
-    "node": ">=18.20.2",
-    "yank-note": ">=3.48.0"
+    "node": ">=22.12.0",
+    "yank-note": ">=3.93.0"
   },
   "files": [
     "dist",
@@ -31,7 +31,8 @@
     "icon.png"
   ],
   "scripts": {
-    "build": "vite build && node scripts/post-build.mjs && node scripts/verify-dist.mjs",
+    "build": "node scripts/build.mjs && node scripts/post-build.mjs && node scripts/verify-dist.mjs",
+    "typecheck": "node ../../scripts/typecheck-package.mjs",
     "verify": "node scripts/verify-dist.mjs",
     "prepublishOnly": "node scripts/verify-dist.mjs"
   },
@@ -39,12 +40,16 @@
     "access": "public"
   },
   "devDependencies": {
-    "@types/node": "17.0.45",
-    "@vitejs/plugin-vue": "3.2.0",
-    "@yank-note/runtime-api": "3.87.0",
-    "typescript": "4.9.5",
-    "vite": "3.2.11",
-    "vue": "3.5.32",
-    "sass": "1.56.1"
+    "@types/node": "26.6.12",
+    "@typescript/typescript6": "6.0.2",
+    "@vitejs/plugin-vue": "6.1.2",
+    "@yank-note/runtime-api": "3.92.1",
+    "markdown-it": "15.3.0",
+    "sass": "2.3.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vue": "3.5.49",
+    "@vue/compiler-sfc": "3.5.49",
+    "vue-tsc": "3.4.5"
   }
 }

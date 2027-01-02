@@ -1,10 +1,10 @@
 {
   "name": "@viechang/extension-git-push",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "displayName": "Git Push",
   "description": "Run Git commit and push to remote repository.",
   "displayName_ZH-CN": "Git 推送",
-  "description_ZH-CN": "运行 Git 提交并推送到远程仓库。",
+  "description_ZH-CN": "在当前仓库目录运行 Git 提交、推送与拉取",
   "author": {
     "name": "Dubuqi Note"
   },
@@ -18,8 +18,8 @@
   "main": "./dist/index.js",
   "icon": "./icon.png",
   "engines": {
-    "node": ">=18.20.2",
-    "yank-note": "^3.66.0"
+    "node": ">=22.12.0",
+    "yank-note": ">=3.93.0"
   },
   "requirements": {
     "terminal": true
@@ -33,7 +33,8 @@
     "icon.png"
   ],
   "scripts": {
-    "build": "vite build && node scripts/post-build.mjs && node scripts/verify-dist.mjs",
+    "build": "node scripts/build.mjs && node scripts/post-build.mjs && node scripts/verify-dist.mjs",
+    "typecheck": "node ../../scripts/typecheck-package.mjs",
     "verify": "node scripts/verify-dist.mjs",
     "prepublishOnly": "node scripts/verify-dist.mjs"
   },
@@ -41,11 +42,15 @@
     "access": "public"
   },
   "devDependencies": {
-    "@types/node": "17.0.45",
-    "@vitejs/plugin-vue": "3.2.0",
-    "@yank-note/runtime-api": "3.87.0",
-    "typescript": "4.9.5",
-    "vite": "3.2.11",
-    "vue": "3.5.32"
+    "@types/node": "26.6.12",
+    "@typescript/typescript6": "6.0.2",
+    "@vitejs/plugin-vue": "6.1.2",
+    "@yank-note/runtime-api": "3.92.1",
+    "markdown-it": "15.3.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vue": "3.5.49",
+    "@vue/compiler-sfc": "3.5.49",
+    "vue-tsc": "3.4.5"
   }
 }

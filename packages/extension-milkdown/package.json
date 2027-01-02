@@ -1,10 +1,10 @@
 {
   "name": "@viechang/extension-milkdown",
-  "version": "1.2.3",
+  "version": "2.0.0",
   "displayName": "Milkdown",
   "description": "WYSIWYG Markdown Editor",
-  "displayName_ZH-CN": "Milkdown",
-  "description_ZH-CN": "所见即所得的 Markdown 编辑器",
+  "displayName_ZH-CN": "Milkdown 所见即所得编辑器",
+  "description_ZH-CN": "基于 Milkdown 的所见即所得 Markdown 编辑器",
   "author": {
     "name": "Dubuqi Note"
   },
@@ -19,8 +19,8 @@
   "style": "./main/style.css",
   "icon": "./icon.svg",
   "engines": {
-    "node": ">=18.20.2",
-    "yank-note": "^3.43.0"
+    "node": ">=22.12.0",
+    "yank-note": ">=3.93.0"
   },
   "requirements": {
     "premium": true
@@ -35,7 +35,8 @@
     "icon.svg"
   ],
   "scripts": {
-    "build": "vite build && node scripts/post-build.mjs && node scripts/verify-dist.mjs",
+    "build": "node scripts/build.mjs && node scripts/post-build.mjs && node scripts/verify-dist.mjs",
+    "typecheck": "node ../../scripts/typecheck-package.mjs",
     "verify": "node scripts/verify-dist.mjs",
     "prepublishOnly": "node scripts/verify-dist.mjs"
   },
@@ -43,11 +44,21 @@
     "access": "public"
   },
   "devDependencies": {
-    "@types/node": "17.0.45",
-    "@vitejs/plugin-vue": "3.2.0",
-    "@yank-note/runtime-api": "3.87.0",
-    "typescript": "4.9.5",
-    "vite": "3.2.11",
-    "vue": "3.5.32"
+    "@codemirror/language": "6.13.1",
+    "@codemirror/language-data": "6.5.2",
+    "@milkdown/kit": "8.0.0",
+    "@milkdown/theme-nord": "8.0.0",
+    "@types/node": "26.6.12",
+    "@typescript/typescript6": "6.0.2",
+    "@vitejs/plugin-vue": "6.1.2",
+    "@yank-note/runtime-api": "3.92.1",
+    "katex": "0.19.8",
+    "markdown-it": "15.3.0",
+    "remark-math": "6.0.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vue": "3.5.49",
+    "@vue/compiler-sfc": "3.5.49",
+    "vue-tsc": "3.4.5"
   }
 }

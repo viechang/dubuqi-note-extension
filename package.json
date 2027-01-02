@@ -7,8 +7,21 @@
   "packageManager": "pnpm@12.30.1",
   "scripts": {
     "build": "pnpm -r --workspace-concurrency=1 run build",
-    "verify": "node scripts/verify-repo.mjs",
+    "typecheck": "node scripts/typecheck-all.mjs",
+    "test": "vitest run",
+    "verify:rules": "node scripts/check-refactored-rules.mjs",
+    "verify": "node scripts/verify-repo.mjs && node scripts/check-refactored-rules.mjs",
     "pack:all": "node scripts/pack-all.mjs --dry-run",
     "publish:dry": "node scripts/pack-all.mjs --publish-dry"
+  },
+  "devDependencies": {
+    "@typescript/typescript6": "6.0.2",
+    "@vitejs/plugin-vue": "6.1.2",
+    "@vue/test-utils": "2.6.0",
+    "happy-dom": "21.0.4",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2",
+    "vue": "3.5.49"
   }
 }

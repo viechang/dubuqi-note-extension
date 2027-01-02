@@ -1,20 +1,82 @@
-import { ctx } from '@yank-note/runtime-api'
+import type { HostCtx } from './host'
 
-export default ctx.i18n.createI18n({
+export const messages = {
   en: {
-    'edit-diagram': 'Edit Diagram - %s',
-    'fit-height': 'Fit Height',
-    'create-drawio-file': 'Create Drawio File',
-    'edit-in-new-window': 'Edit in New Window',
+    'display-name': 'Drawio',
+    'edit-diagram': 'Edit Diagram',
+    'fit-height': 'Reload preview',
+    'create-drawio-file': 'Draw.io File',
+    'create-drawio-svg': 'Draw.io SVG (with source)',
+    'create-drawio-png': 'Draw.io PNG (with source)',
+    'edit-in-new-window': 'Edit in New Window (Draw.io)',
+    'edit-with-drawio': 'Edit with Draw.io',
     'file-type': 'File Type: ',
-    'edit-with-drawio': 'Edit with Drawio',
+    'save': 'Save',
+    'saving': 'Saving…',
+    'saved': 'Saved',
+    'unsaved': 'Unsaved',
+    'load-failed': 'Failed to load diagram: %s',
+    'save-failed': 'Failed to save diagram: %s',
+    'open-file-only': 'Draw.io custom editor requires a repository file',
   },
   'zh-CN': {
-    'edit-diagram': '编辑图形 - %s',
-    'fit-height': '适应高度',
-    'create-drawio-file': '创建 Drawio 文件',
-    'edit-in-new-window': '在新窗口中编辑',
-    'file-type': '文件类型: ',
-    'edit-with-drawio': '使用 Drawio 编辑',
-  }
-})
+    'display-name': 'Drawio 流程图',
+    'edit-diagram': '编辑流程图',
+    'fit-height': '重载预览',
+    'create-drawio-file': 'Draw.io 流程图 (.drawio)',
+    'create-drawio-svg': 'Draw.io SVG 矢量图 (.drawio.svg)',
+    'create-drawio-png': 'Draw.io PNG 图片 (.drawio.png)',
+    'edit-in-new-window': '在新窗口编辑 (Draw.io)',
+    'edit-with-drawio': '使用 Draw.io 编辑',
+    'file-type': '文件类型：',
+    'save': '保存',
+    'saving': '保存中…',
+    'saved': '已保存',
+    'unsaved': '未保存',
+    'load-failed': '流程图加载失败：%s',
+    'save-failed': '流程图保存失败：%s',
+    'open-file-only': 'Draw.io 编辑器需要打开一个仓库内的文件',
+  },
+  'zh-TW': {
+    'display-name': 'Drawio 流程圖',
+    'edit-diagram': '編輯流程圖',
+    'fit-height': '重載預覽',
+    'create-drawio-file': 'Draw.io 流程圖 (.drawio)',
+    'create-drawio-svg': 'Draw.io SVG 向量圖 (.drawio.svg)',
+    'create-drawio-png': 'Draw.io PNG 圖片 (.drawio.png)',
+    'edit-in-new-window': '在新視窗編輯 (Draw.io)',
+    'edit-with-drawio': '使用 Draw.io 編輯',
+    'file-type': '檔案類型：',
+    'save': '儲存',
+    'saving': '儲存中…',
+    'saved': '已儲存',
+    'unsaved': '未儲存',
+    'load-failed': '流程圖載入失敗：%s',
+    'save-failed': '流程圖儲存失敗：%s',
+    'open-file-only': 'Draw.io 編輯器需要開啟一個儲存庫內的檔案',
+  },
+  ru: {
+    'display-name': 'Drawio',
+    'edit-diagram': 'Редактировать диаграмму',
+    'fit-height': 'Перезагрузить',
+    'create-drawio-file': 'Файл Draw.io (.drawio)',
+    'create-drawio-svg': 'SVG Draw.io с исходником (.drawio.svg)',
+    'create-drawio-png': 'PNG Draw.io с исходником (.drawio.png)',
+    'edit-in-new-window': 'Открыть в новом окне (Draw.io)',
+    'edit-with-drawio': 'Редактировать в Draw.io',
+    'file-type': 'Тип файла: ',
+    'save': 'Сохранить',
+    'saving': 'Сохранение…',
+    'saved': 'Сохранено',
+    'unsaved': 'Не сохранено',
+    'load-failed': 'Не удалось загрузить диаграмму: %s',
+    'save-failed': 'Не удалось сохранить диаграмму: %s',
+    'open-file-only': 'Редактору Draw.io требуется файл из репозитория',
+  },
+} as const
+
+export type DrawioMessages = typeof messages.en
+
+export function createDrawioI18n (ctx: HostCtx) {
+  return ctx.i18n.createI18n<{ [K in keyof DrawioMessages]: string }>(messages, 'en')
+}

@@ -141,6 +141,12 @@ function scanPrivate (dirPath) {
 }
 scanPrivate(root)
 
+try {
+  execFileSync(process.execPath, [path.join(root, 'scripts', 'check-refactored-rules.mjs')], { stdio: 'pipe' })
+} catch (error) {
+  errors.push(`check-refactored-rules failed: ${String(error.stdout || '')}\n${String(error.stderr || error.message)}`)
+}
+
 if (errors.length) {
   console.error('verify-repo failed:')
   for (const error of errors) console.error(`- ${error}`)

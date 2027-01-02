@@ -6,14 +6,21 @@
 - Upstream license: AGPL-3.0 — Yank Note (purocean)（原始 LICENSE 完整保留在本目录）
 - Maintainer fork: `viechang/dubuqi-note-extension` (`packages/extension-drawio`)，npm 包 `@viechang/extension-drawio`，**非 Yank Note 官方扩展**。
 
-## Dubuqi modifications（本包 src/ 为上游对应版本源码 + 以下改动重建）
+## Embedded Draw.io Webapp
 
-- 预览 IFrame 显式传 trusted: true（修复 P2 默认不透明沙箱导致 contentDocument 为 null 的 resize TypeError），并加 contentDocument 判空防御
-- buildSrcdoc 内联初始化/rAF 脚本外置为外链 main/drawio-boot.js（从 document.currentScript.src 推导本地 drawio webapp 根路径），满足 /embed/ script-src self
-- 移除 VIEW_ON_GET_HTML_FILTER_NODE 中改写为 https://viewer.diagrams.net 的远端 iframe 死代码、openWindow 的 webSecurity:false 无效选项与 editor EXPORT_URL 的 __allow-open-window__ 绕过标记
-- drawio 静态子站不入 git，由 scripts/prepare-assets.mjs 从上游 npm tarball 校验 sha512 后提取（CI publish.yml 自动调用）
+- Webapp 来源改为 `jgraph/drawio` 官方 Release `v33.0.2` 的 `draw.war`（sha512: `Q5dRiMwbGYBNjQGbJMltTwmJ8j1uoeBbf68UWhUlDvFTI1jAj9l0gzP1Ck3TkyJGLlLnR9OgKqAL4MKpbC+Jew==`）。
+- `scripts/prepare-assets.mjs` 使用纯 Node 解析 ZIP Central Directory + `zlib.inflateRawSync` 解压到 `webapp/`（不入 git，跳过 `WEB-INF/`、`META-INF/`），带幂等标记缓存。
+- 不再从 `@yank-note/extension-drawio@2.7.0` tarball 提取旧版 31.4.5 webapp。
+
+## Dubuqi modifications（2.8.0 系统重构）
+
+- 自定义编辑器外层 `DrawioCustomEditor.vue` 直接使用 Vue `<iframe src="/extensions/.../editor/index.html">` + 同源 `postMessage` 控制保存与同步 dirty 状态；`CustomEditor.getIsDirty` 返回真实脏标志供宿主原生保存检查消费。
+- 内页 `editor.ts` 用官方 draw.io embed 协议（`load`/`autosave`/`save`/`export`）读写 `ctx.api.readFile`/`writeFile`（带 `contentHash`），不再使用 runtime-api 的 `BaseCustomEditor`/`BaseCustomEditorContent`（后者含 `webSecurity:false`、`nodeRequire('@electron/remote')`）；`editor/index.html` 零内联脚本。
+- 移除 `App.prototype.updateActionStates` 原型补丁与 `EXPORT_URL = 'https://convert.diagrams.net/node/export'` 覆盖；`drawio-boot.js` 全部指向本地 `webapp/` 路径（含 `DRAW_MATH_URL = webappRoot + '/math4/es5'`）。
+- 通过 `ctx.doc.registerDocCategory` 注册 `.drawio`/`.drawio.svg`/`.drawio.png` 新建类型；纯函数 `drawio-core.ts` 配 Vitest 单测；四语言 i18n；Vite `8.4.6` + TypeScript `7.1.2` 严格无 `any` 重构。
 
 ## Build notes
 
-- 执行 `pnpm --filter @viechang/extension-drawio build`（vite / esbuild + post-build + verify-dist），不运行 vue-tsc；产物提交进 git 供 CI OIDC 直接发布。
+- `pnpm --filter @viechang/extension-drawio build` 构建 `main/` 与 `editor/` 并执行 `verify-dist`（校验 `webapp/` 就绪与无内联脚本）。发布前 CI `publish.yml` 自动调用 `prepare-assets.mjs` 拉取 `webapp/` 后 `npm publish`。
+- `pnpm --filter @viechang/extension-drawio typecheck` 运行 `tsc 7.1` 与 `vue-tsc` 双检查。
 - License of this fork: AGPL-3.0.

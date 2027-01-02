@@ -1,168 +1,401 @@
-import { ctx } from '@yank-note/runtime-api'
-import { reactive, ref, watch } from 'vue'
+import type { Ref } from 'vue'
+import type { HostCtx, ScopedI18n } from './host'
+import { errorMessage } from './host'
+import type { OpenAIMessages } from './i18n'
+import {
+  buildRequestBody,
+  consumeChatStreamResponse,
+  defaultBaseUrl,
+  defaultModel,
+  extractChatText,
+  getModelsUrl,
+  normalizeBaseUrl,
+  parseModelListResponse,
+  settingKeyBaseUrl,
+  settingKeyProxyUrl,
+  type CompletionEndpointMode,
+  type OpenAIMode,
+  type RequestParamsInput,
+} from './openai-core'
 
-export const tokenStorageKey = __EXTENSION_ID__ + '.api-token'
-export const settingKeyBaseUrl = 'plugin.editor-openai.base-url'
-export const actionName = __EXTENSION_ID__ + '.trigger'
-export const testConnectionActionName = __EXTENSION_ID__ + '.test-connection'
-export const setApiTokenActionName = __EXTENSION_ID__ + '.set-api-token'
-export const defaultBaseUrl = 'https://api.openai.com/v1'
+export type TranslateFn = ScopedI18n<Record<keyof OpenAIMessages, string>>['t']
 
-export const models = [
-  'gpt-3.5-turbo-instruct',
-  'gpt-4o-mini',
-  'gpt-4o',
-]
+export interface OpenAISettingsState {
+  type: OpenAIMode
+  chatSystem: string
+  chatModel: string
+  input: string
+  instruction: string
+  instructionHistory: string[]
+  chatSystemHistory: string[]
+  editModel: string
+  enable: boolean
+  prefix: string
+  suffix: string
+  model: string
+  prefixLength: number
+  suffixLength: number
+  maxTokens: number
+  topP: number
+  temperature: number
+  presencePenalty: number
+  frequencyPenalty: number
+  stopSequences: string
+  completionEndpointMode: CompletionEndpointMode
+  extraParamsJson: string
+}
 
-export const editModels = [
-  'gpt-3.5-turbo-instruct',
-  'gpt-4o-mini',
-]
-
-export const chatModels = [
-  'gpt-4o-mini',
-  'gpt-4o',
-  'gpt-4.1-mini',
-]
-
-export const i18n = ctx.i18n.createI18n({
-  en: {
-    'openai-complete': 'OpenAI Complete',
-    'api-token': 'OpenAI Api Token',
-    'api-token-desc': 'You can get your api token from <a target="_blank" href="https://platform.openai.com">openai.com</a>',
-  },
-  'zh-CN': {
-    'openai-complete': 'OpenAI 自动补全',
-    'api-token': 'OpenAI Api Token',
-    'api-token-desc': '你可以从 <a target="_blank" href="https://platform.openai.com">openai.com</a> 获取',
-  }
-})
-
-const defaultSetting = {
-  baseUrl: defaultBaseUrl,
-  type: 'chat' as 'completion' | 'edit' | 'chat',
+export const defaultSetting: OpenAISettingsState = {
+  type: 'chat',
   chatSystem: '',
-  chatModel: chatModels[0],
+  chatModel: defaultModel,
   input: '',
   instruction: '',
-  instructionHistory: [] as string[],
-  chatSystemHistory: [] as string[],
-  editModel: editModels[0],
+  instructionHistory: [],
+  chatSystemHistory: [],
+  editModel: defaultModel,
   enable: true,
   prefix: '',
   suffix: '',
-  model: models[0],
-  prefixLength: 128,
-  suffixLength: 128,
+  model: defaultModel,
+  prefixLength: 256,
+  suffixLength: 256,
   maxTokens: 1024,
   topP: 1,
   temperature: 0.3,
   presencePenalty: 0,
   frequencyPenalty: 0,
   stopSequences: '',
+  completionEndpointMode: 'chat',
+  extraParamsJson: '',
 }
 
-const storageSettingKey = __EXTENSION_ID__ + '.setting'
-export const setting = reactive({
-  ...defaultSetting,
-  ...ctx.utils.storage.get(storageSettingKey, defaultSetting)
-})
-
-if (!models.includes(setting.model)) {
-  setting.model = models[0]
+function clampNum (v: unknown, min: number, max: number, fallback: number): number {
+  const n = typeof v === 'number' ? v : Number(v)
+  if (!Number.isFinite(n)) return fallback
+  return Math.min(max, Math.max(min, n))
 }
 
-if (!editModels.includes(setting.editModel)) {
-  setting.editModel = editModels[0]
+function strList (v: unknown): string[] {
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 20) : []
 }
 
-if (!chatModels.includes(setting.chatModel)) {
-  setting.chatModel = chatModels[0]
+/** 仅恢复类型合法的持久化字段，绝不覆盖用户自定义模型名。 */
+export function readPersistedSettings (raw: unknown): Partial<OpenAISettingsState> {
+  if (!raw || typeof raw !== 'object') return {}
+  const r = raw as Record<string, unknown>
+  const patch: Partial<OpenAISettingsState> = {}
+  if (r.type === 'chat' || r.type === 'edit' || r.type === 'completion') patch.type = r.type
+  if (typeof r.chatSystem === 'string') patch.chatSystem = r.chatSystem
+  if (typeof r.chatModel === 'string' && r.chatModel.trim()) patch.chatModel = r.chatModel
+  if (typeof r.editModel === 'string' && r.editModel.trim()) patch.editModel = r.editModel
+  if (typeof r.model === 'string' && r.model.trim()) patch.model = r.model
+  if (typeof r.instruction === 'string') patch.instruction = r.instruction
+  if (typeof r.enable === 'boolean') patch.enable = r.enable
+  if (r.completionEndpointMode === 'chat' || r.completionEndpointMode === 'legacy') patch.completionEndpointMode = r.completionEndpointMode
+  if (typeof r.extraParamsJson === 'string') patch.extraParamsJson = r.extraParamsJson
+  if (typeof r.stopSequences === 'string') patch.stopSequences = r.stopSequences
+  patch.instructionHistory = strList(r.instructionHistory)
+  patch.chatSystemHistory = strList(r.chatSystemHistory)
+  patch.prefixLength = clampNum(r.prefixLength, 1, 8000, defaultSetting.prefixLength)
+  patch.suffixLength = clampNum(r.suffixLength, 0, 8000, defaultSetting.suffixLength)
+  patch.maxTokens = clampNum(r.maxTokens, -1, 128000, defaultSetting.maxTokens)
+  patch.temperature = clampNum(r.temperature, 0, 2, defaultSetting.temperature)
+  patch.topP = clampNum(r.topP, 0, 1, defaultSetting.topP)
+  patch.presencePenalty = clampNum(r.presencePenalty, -2, 2, 0)
+  patch.frequencyPenalty = clampNum(r.frequencyPenalty, -2, 2, 0)
+  return patch
 }
 
-const saveSetting = ctx.lib.lodash.debounce(() => {
-  ctx.utils.storage.set(storageSettingKey, ctx.lib.lodash.omit(setting, ['suffix', 'prefix']))
-}, 1000, { leading: true })
-
-watch(setting, saveSetting)
-
-export const loading = ref(false)
-
-export function getBaseUrl (): string {
-  const raw = ctx.setting.getSetting(settingKeyBaseUrl, defaultBaseUrl) || defaultBaseUrl
-  const cleaned = String(raw).trim().replace(/\/+$/, '')
-  return cleaned || defaultBaseUrl
-}
-
-/**
- * 通过宿主受控代理 proxyFetch 请求 OpenAI 兼容接口：
- * - 业务 Authorization 经 x-proxy-headers 白名单封装传给目标服务器，不会与宿主内部 JWT 混淆或泄漏；
- * - 浏览器端只请求同源 /api/proxy-fetch/...，满足主窗口 connect-src 'self'；
- * - proxyFetch 在代理层错误时抛出异常，普通上游非 2xx 返回 HTTP Response（此处统一检查 res.ok）。
- */
-/**
- * Token 存本机 localStorage（ctx.utils.storage），不走通用设置合并接口：
- * 宿主 settings-policy 将任何以 `-token` / `-secret` 结尾的 settings 键列为受保护键（POST 403 且表单过滤），
- * 因此 API 凭证改用插件本地存储持久化，避免受保护键拦截并防止经设置接口越权改写。
- */
-export function getToken (): string {
-  return String(ctx.utils.storage.get(tokenStorageKey, '') || '')
-}
-
-export function setToken (value: string): void {
-  ctx.utils.storage.set(tokenStorageKey, String(value || '').trim())
-}
-
-export async function promptForToken (): Promise<string> {
-  const input = await ctx.ui.useModal().input({
-    title: 'OpenAI API Token',
-    value: getToken(),
-    placeholder: 'sk-...',
-  })
-  if (typeof input === 'string' && input.trim()) {
-    setToken(input.trim())
+export class HttpStatusError extends Error {
+  constructor (public readonly status: number, public readonly detail: string) {
+    super(`HTTP ${status}: ${detail}`)
+    this.name = 'HttpStatusError'
   }
-  return getToken()
 }
 
-export async function requestApi (url: string, body?: Record<string, unknown>) {
-  if (loading.value) {
-    throw new Error('Loading')
-  }
+export class OpenAIService {
+  readonly tokenStorageKey: string
+  readonly storageSettingKey: string
+  readonly setting: OpenAISettingsState
+  readonly loading: Ref<boolean>
+  readonly resultText: Ref<string>
+  readonly fetchingModels: Ref<boolean>
+  readonly availableModels: Ref<string[]>
 
-  const token = getToken()
+  private panelAbort: AbortController | null = null
+  private panelSeq = 0
+  private saveTimer: ReturnType<typeof setTimeout> | null = null
 
-  if (token.length < 40) {
-    setTimeout(() => {
-      void promptForToken()
-    }, 0)
-    throw new Error('No API token (please set via "OpenAI: Set API Token" or AI panel Token input)')
-  }
+  constructor (
+    private readonly ctx: HostCtx,
+    private readonly extensionId: string,
+    private readonly t: TranslateFn,
+  ) {
+    this.tokenStorageKey = extensionId + '.api-token'
+    this.storageSettingKey = extensionId + '.setting'
+    const { reactive, ref } = ctx.lib.vue
 
-  const headers: Record<string, string> = { Authorization: `Bearer ${token}` }
-
-  let payload: string | undefined
-  if (body !== undefined && body !== null) {
-    payload = JSON.stringify(body)
-    headers['Content-Type'] = 'application/json'
-  }
-
-  try {
-    loading.value = true
-    const res = await ctx.api.proxyFetch(url, {
-      headers,
-      body: payload,
-      method: payload ? 'POST' : 'GET',
-      timeout: 60_000,
+    const persisted = ctx.utils.storage.get<unknown>(this.storageSettingKey, defaultSetting)
+    this.setting = reactive<OpenAISettingsState>({
+      ...defaultSetting,
+      ...readPersistedSettings(persisted),
     })
 
-    if (!res.ok) {
-      const text = await res.text().catch(() => '')
-      throw new Error(`OpenAI request failed (${res.status}): ${text.slice(0, 300)}`)
+    this.loading = ref(false)
+    this.resultText = ref('')
+    this.fetchingModels = ref(false)
+    this.availableModels = ref<string[]>([])
+
+    ctx.lib.vue.watch(this.setting, () => {
+      if (this.saveTimer !== null) clearTimeout(this.saveTimer)
+      this.saveTimer = setTimeout(() => {
+        this.saveTimer = null
+        this.persistSettings()
+      }, 600)
+    }, { deep: true })
+  }
+
+  persistSettings (): void {
+    const payload = {
+      ...this.setting,
+      prefix: '',
+      suffix: '',
+    }
+    const ok = this.ctx.utils.storage.set(this.storageSettingKey, payload)
+    if (!ok) this.ctx.utils.getLogger(this.extensionId).warn('failed to persist openai settings to localStorage')
+  }
+
+  flushSettings (): void {
+    if (this.saveTimer !== null) {
+      clearTimeout(this.saveTimer)
+      this.saveTimer = null
+      this.persistSettings()
+    }
+  }
+
+  getToken (): string {
+    return String(this.ctx.utils.storage.get(this.tokenStorageKey, '') || '')
+  }
+
+  setToken (value: string): void {
+    const ok = this.ctx.utils.storage.set(this.tokenStorageKey, String(value || '').trim())
+    if (!ok) this.ctx.utils.getLogger(this.extensionId).warn('failed to write API token to local storage')
+  }
+
+  async promptForToken (): Promise<string> {
+    const input = await this.ctx.ui.useModal().input({
+      title: this.t('token-prompt-title'),
+      value: this.getToken(),
+      placeholder: this.t('token-placeholder'),
+    })
+    if (typeof input === 'string') {
+      this.setToken(input)
+      this.ctx.ui.useToast().show('info', this.t('token-saved'), 2500)
+    }
+    return this.getToken()
+  }
+
+  private authHeaders (): Record<string, string> {
+    const token = this.getToken()
+    // 允许空 token（本地免鉴权服务如 Ollama / LM Studio）；非空任意长度均允许（去掉旧版 <40 长度误杀）。
+    return token ? { Authorization: `Bearer ${token}` } : {}
+  }
+
+  getBaseUrl (): string {
+    return normalizeBaseUrl(this.ctx.setting.getSetting(settingKeyBaseUrl, defaultBaseUrl))
+  }
+
+  private getProxy (): string | undefined {
+    const proxy = this.ctx.setting.getSetting(settingKeyProxyUrl, '')
+    const trimmed = typeof proxy === 'string' ? proxy.trim() : ''
+    return trimmed || undefined
+  }
+
+  private currentModelFor (mode: OpenAIMode): string {
+    if (mode === 'chat') return this.setting.chatModel
+    if (mode === 'edit') return this.setting.editModel
+    return this.setting.model
+  }
+
+  private rememberInputs (mode: OpenAIMode): void {
+    if (mode === 'chat' && this.setting.chatSystem.trim()) {
+      const trimmed = this.setting.chatSystem.trim()
+      this.setting.chatSystemHistory = [trimmed, ...this.setting.chatSystemHistory.filter(x => x !== trimmed)].slice(0, 20)
+    }
+    if (mode === 'edit' && this.setting.instruction.trim()) {
+      const trimmed = this.setting.instruction.trim()
+      this.setting.instructionHistory = [trimmed, ...this.setting.instructionHistory.filter(x => x !== trimmed)].slice(0, 20)
+    }
+  }
+
+  buildParamsFromContext (textInput?: string, modeOverride?: OpenAIMode): RequestParamsInput {
+    const mode = modeOverride || this.setting.type
+    return {
+      type: mode,
+      model: this.currentModelFor(mode),
+      chatSystem: this.setting.chatSystem,
+      input: textInput !== undefined ? textInput : this.setting.input,
+      instruction: this.setting.instruction,
+      prefix: this.setting.prefix,
+      suffix: this.setting.suffix,
+      temperature: this.setting.temperature,
+      topP: this.setting.topP,
+      maxTokens: this.setting.maxTokens,
+      presencePenalty: this.setting.presencePenalty,
+      frequencyPenalty: this.setting.frequencyPenalty,
+      stopSequences: this.setting.stopSequences,
+      completionEndpointMode: this.setting.completionEndpointMode,
+      extraParamsJson: this.setting.extraParamsJson,
+    }
+  }
+
+  /**
+   * 单次完整请求（不占用面板 loading/resultText 状态，供内联补全、测试与自动化脚本调用）。
+   * - stream=false 时使用非流式 `jsonBody` 请求；
+   * - stream=true 时使用宿主 `proxyFetch` 的 `sse: true` + `idleTimeout` 流式档（按数据活跃续期而非 5 分钟硬截断）。
+   */
+  async requestOnce (
+    params: RequestParamsInput,
+    opts: { stream?: boolean, signal?: AbortSignal, onText?: (fullText: string, delta: string) => void } = {},
+  ): Promise<{ text: string, completed: boolean }> {
+    const built = buildRequestBody(params)
+    if (!built.ok) {
+      throw new Error(this.t(built.reason === 'empty-input' ? 'empty-input' : built.reason === 'stop' ? 'invalid-stop' : 'invalid-extra-params'))
     }
 
-    return await res.json()
-  } finally {
-    loading.value = false
+    const baseUrl = this.getBaseUrl()
+    const url = `${baseUrl}${built.value.urlSuffix}`
+    const headers = { ...this.authHeaders() }
+
+    if (!opts.stream) {
+      const res = await this.ctx.api.proxyFetch(url, {
+        method: 'POST',
+        headers,
+        jsonBody: true,
+        body: { ...built.value.body, stream: false },
+        timeout: 120_000,
+        signal: opts.signal,
+        proxy: this.getProxy(),
+      })
+      if (!res.ok) {
+        const detail = (await res.text().catch(() => '')).slice(0, 500)
+        throw new HttpStatusError(res.status, detail)
+      }
+      const json: unknown = await res.json()
+      const text = extractChatText(json)
+      opts.onText?.(text, text)
+      return { text, completed: true }
+    }
+
+    const res = await this.ctx.api.proxyFetch(url, {
+      method: 'POST',
+      headers,
+      jsonBody: true,
+      body: { ...built.value.body, stream: true },
+      sse: true,
+      idleTimeout: 120_000,
+      timeout: 60_000,
+      signal: opts.signal,
+      proxy: this.getProxy(),
+    })
+    if (!res.ok) {
+      const detail = (await res.text().catch(() => '')).slice(0, 500)
+      throw new HttpStatusError(res.status, detail)
+    }
+
+    return consumeChatStreamResponse(res, opts.signal, {
+      onDelta: (delta, fullText) => opts.onText?.(fullText, delta),
+    })
+  }
+
+  /** 面板主请求：支持取消上一次进行中请求、实时流式更新结果文本。 */
+  async runPanel (textInput?: string, modeOverride?: OpenAIMode): Promise<string> {
+    this.cancel()
+    const current = ++this.panelSeq
+    const controller = new AbortController()
+    this.panelAbort = controller
+    this.loading.value = true
+    this.resultText.value = ''
+
+    this.rememberInputs(modeOverride || this.setting.type)
+    this.flushSettings()
+
+    const params = this.buildParamsFromContext(textInput, modeOverride)
+    const stream = params.type !== 'completion' || params.completionEndpointMode === 'chat'
+
+    try {
+      const out = await this.requestOnce(params, {
+        stream,
+        signal: controller.signal,
+        onText: (full) => {
+          if (current === this.panelSeq) this.resultText.value = full
+        },
+      })
+      if (current !== this.panelSeq) return out.text
+      this.resultText.value = out.text
+      return out.text
+    } catch (error) {
+      if (current !== this.panelSeq || controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')) {
+        return this.resultText.value
+      }
+      const logger = this.ctx.utils.getLogger(this.extensionId)
+      logger.warn('panel request failed', error)
+      if (error instanceof HttpStatusError && (error.status === 401 || error.status === 403)) {
+        this.ctx.ui.useToast().show('warning', this.t('conn-need-token', String(error.status)), 6000)
+        void this.promptForToken().catch(e => logger.warn('prompt token failed', e))
+      } else {
+        this.ctx.ui.useToast().show('warning', this.t('error-title', errorMessage(error)), 6000)
+      }
+      throw error
+    } finally {
+      if (current === this.panelSeq) {
+        this.loading.value = false
+        this.panelAbort = null
+      }
+    }
+  }
+
+  cancel (): void {
+    this.panelSeq++
+    if (this.panelAbort) {
+      this.panelAbort.abort()
+      this.panelAbort = null
+    }
+    this.loading.value = false
+  }
+
+  async listModels (): Promise<string[]> {
+    if (this.fetchingModels.value) return this.availableModels.value
+    this.fetchingModels.value = true
+    try {
+      const url = getModelsUrl(this.getBaseUrl())
+      const res = await this.ctx.api.proxyFetch(url, {
+        method: 'GET',
+        headers: this.authHeaders(),
+        timeout: 20_000,
+        proxy: this.getProxy(),
+      })
+      if (!res.ok) {
+        const detail = (await res.text().catch(() => '')).slice(0, 300)
+        throw new HttpStatusError(res.status, detail)
+      }
+      const json: unknown = await res.json()
+      const models = parseModelListResponse(json)
+      this.availableModels.value = models
+      return models
+    } finally {
+      this.fetchingModels.value = false
+    }
+  }
+
+  /** 返回 JSON 可序列化结果（供命令动作与宿主 MCP 调用）。 */
+  async testConnectionStructured (): Promise<{ ok: true, count: number } | { ok: false, error: string }> {
+    try {
+      const models = await this.listModels()
+      return { ok: true, count: models.length }
+    } catch (error) {
+      return { ok: false, error: errorMessage(error) }
+    }
   }
 }

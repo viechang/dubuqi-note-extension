@@ -1,215 +1,144 @@
-import { registerPlugin, BaseCustomEditor } from '@yank-note/runtime-api'
-import type { Components, CustomEditorCtx, Doc } from '@yank-note/runtime-api/types/types/renderer/types'
-import i18n from './i18n'
-import { FILE_JSON, FILE_PNG, FILE_SVG, SETTING_KEY_FONT_HANDWRITING, buildEditorUrl } from './lib'
+import type { HostDoc } from './host'
+import { ensureSettingGroup, registerPlugin } from './host'
+import ExcalidrawCustomEditor from './ExcalidrawCustomEditor.vue'
+import {
+  buildInitialExcalidrawSvg,
+  INITIAL_EXCALIDRAW_JSON,
+  isExcalidrawFilePath,
+  MINIMAL_PNG_BASE64,
+  SETTING_KEY_FONT_HANDWRITING,
+} from './excalidraw-core'
+import { buildExcalidrawEditorUrl, excalidrawEditorState } from './editor-state'
+import { createExcalidrawI18n } from './i18n'
 
-const extensionName = __EXTENSION_ID__
+const extensionId = __EXTENSION_ID__
+
+function toDoc (path: string, repo: string, name?: string): HostDoc {
+  return {
+    repo,
+    path,
+    name: name || path.split('/').filter(Boolean).pop() || path,
+    type: 'file',
+  }
+}
 
 registerPlugin({
-  name: extensionName,
+  name: extensionId,
   register (ctx) {
-    type FileTypes = '.excalidraw' | '.excalidraw.svg' | '.excalidraw.png'
-    const supportedFileTypes: FileTypes[] = ['.excalidraw', '.excalidraw.svg', '.excalidraw.png']
+    const i18n = createExcalidrawI18n(ctx)
 
-    async function createFile (node: Doc) {
-      const currentPath = node.path
-      const fileExt = ctx.lib.vue.ref<FileTypes>('.excalidraw')
-      const { h } = ctx.lib.vue
+    ctx.editor.registerCustomEditor({
+      name: 'excalidraw',
+      get displayName () { return i18n.t('display-name') },
+      hiddenPreview: true,
+      component: ExcalidrawCustomEditor,
+      when ({ doc }) {
+        return !!(doc && doc.type === 'file' && isExcalidrawFilePath(doc.path))
+      },
+      getIsDirty: () => excalidrawEditorState.dirty.value,
+    })
 
-      let filename = await ctx.ui.useModal().input({
-        title: i18n.t('create-file'),
-        hint: ctx.i18n.t('document.create-dialog.hint'),
-        modalWidth: '600px',
-        component: h('div', [
-          ctx.i18n.t('document.current-path', currentPath),
-          h('div', { style: 'margin: 8px 0' }, [
-            i18n.t('file-type'),
-            h('label', { style: 'margin-right: 8px' }, [h('input', { type: 'radio', name: 'type', value: '.excalidraw', checked: fileExt.value === '.excalidraw', onChange: () => { fileExt.value = '.excalidraw' } }), '.excalidraw']),
-            h('label', { style: 'margin: 0 8px' }, [h('input', { type: 'radio', name: 'type', value: '.excalidraw.svg', checked: fileExt.value === '.excalidraw.svg', onChange: () => { fileExt.value = '.excalidraw.svg' } }), '.excalidraw.svg']),
-            h('label', { style: 'margin: 0 8px' }, [h('input', { type: 'radio', name: 'type', value: '.excalidraw.png', checked: fileExt.value === '.excalidraw.png', onChange: () => { fileExt.value = '.excalidraw.png' } }), '.excalidraw.png']),
-          ]),
-        ]),
-        value: 'new',
-        select: true
-      })
+    ctx.doc.registerDocCategory({
+      category: 'excalidraw',
+      get displayName () { return i18n.t('display-name') },
+      types: [
+        {
+          id: 'excalidraw-json',
+          get displayName () { return i18n.t('create-file') },
+          extension: ['.excalidraw'],
+          plain: true,
+          buildNewContent: () => INITIAL_EXCALIDRAW_JSON,
+        },
+        {
+          id: 'excalidraw-svg',
+          get displayName () { return i18n.t('create-svg') },
+          extension: ['.excalidraw.svg'],
+          plain: true,
+          buildNewContent: () => buildInitialExcalidrawSvg(),
+        },
+        {
+          id: 'excalidraw-png',
+          get displayName () { return i18n.t('create-png') },
+          extension: ['.excalidraw.png'],
+          plain: false,
+          buildNewContent: () => ({ base64Content: MINIMAL_PNG_BASE64 }),
+        },
+      ],
+    })
 
-      if (!filename) {
-        return
-      }
-
-      if (!filename.endsWith(fileExt.value)) {
-        filename = filename.replace(/\/$/, '') + fileExt.value
-      }
-
-      const path = ctx.utils.path.join(currentPath, filename)
-
-      if (!path) {
-        throw new Error('Need Path')
-      }
-
-      const file: Doc = { repo: node.repo, path: path, type: 'file', name: filename, contentHash: 'new' }
-      let isBase64: boolean
-      let content: string
-
-      if (fileExt.value === '.excalidraw') {
-        isBase64 = false
-        content = FILE_JSON
-      } else if (fileExt.value === '.excalidraw.svg') {
-        isBase64 = false
-        content = FILE_SVG
-      } else if (fileExt.value === '.excalidraw.png') {
-        isBase64 = true
-        content = FILE_PNG
-      } else {
-        throw new Error('Invalid File Type')
-      }
-
-      try {
-        await ctx.api.writeFile(file, content, isBase64)
-        ctx.doc.switchDoc(file)
-        ctx.tree.refreshTree()
-      } catch (error: any) {
-        ctx.ui.useToast().show('warning', error.message)
-        console.error(error)
-      }
-    }
-
-    class ExcalidrawEditor extends BaseCustomEditor {
-      name = 'excalidraw'
-      displayName = 'Excalidraw'
-      hiddenPreview = true
-      supportedFileTypes = supportedFileTypes
-      labels = {
-        createFile: i18n.t('create-file'),
-        openFile: i18n.t('edit-in-new-window'),
-      }
-
-      constructor () {
-        super()
-        ctx.registerHook('SETTING_CHANGED', ({ changedKeys }) => {
-          if (changedKeys.includes(SETTING_KEY_FONT_HANDWRITING as any)) {
-            const iframe: HTMLIFrameElement | null = document.getElementById(this.iframeId) as HTMLIFrameElement
-            iframe?.contentWindow?.location.reload()
-          }
-        })
-      }
-
-      buildEditorUrl (ctx: CustomEditorCtx) {
-        if (!ctx.doc) {
-          throw new Error('Need Doc')
-        }
-
-        return buildEditorUrl(ctx.doc)
-      }
-
-      createFile = 'registerDocCategory' in ctx.doc
-        ? undefined
-        : function (node: Components.Tree.Node) {
-          return createFile(node)
-        }
-    }
-
-    ctx.view.tapContextMenus((items, e) => {
-      const el = e.target as HTMLElement
-      const originSrc = el.getAttribute(ctx.args.DOM_ATTR_NAME.ORIGIN_SRC)
-      const currentFile = ctx.store.state.currentFile
-
-      if (
-        el.tagName === 'IMG' &&
-        el.getAttribute(ctx.args.DOM_ATTR_NAME.LOCAL_IMAGE) &&
-        originSrc &&
-        currentFile &&
-        supportedFileTypes.some((ext) => originSrc.endsWith(ext))
-      ) {
-        const repo = currentFile.repo
-        const path = ctx.utils.path.resolve(
-          ctx.utils.path.dirname(currentFile.path),
-          originSrc
-        )
-
-        const name = ctx.utils.path.basename(path)
-
-        const file: Doc = { type: 'file', repo, path, name }
-
+    ctx.tree.tapContextMenus((items, node) => {
+      if (node.type === 'file' && isExcalidrawFilePath(node.path)) {
+        const file = toDoc(node.path, node.repo, node.name)
         items.push(
           {
-            id: __EXTENSION_ID__ + '-edit-with-excalidraw',
+            id: `${extensionId}-open-editor-tree`,
             type: 'normal',
-            ellipsis: false,
             label: i18n.t('edit-with-excalidraw'),
-            onClick: async () => {
-              ctx.doc.switchDoc(file)
+            onClick: () => {
+              void ctx.doc.switchDoc(file)
               ctx.editor.switchEditor('excalidraw')
-            }
+            },
           },
           {
-            id: __EXTENSION_ID__ + '-edit-with-excalidraw-new-window',
+            id: `${extensionId}-open-new-window-tree`,
             type: 'normal',
-            ellipsis: false,
             label: i18n.t('edit-with-excalidraw-new-window'),
-            hidden: true, // TODO: hide this menu item until we have a better way to sync file changes
-            onClick: async () => {
-              const url = buildEditorUrl(file)
-              ctx.env.openWindow(url, '_blank', { alwaysOnTop: false })
-            }
-          }
+            onClick: () => {
+              ctx.env.openWindow(buildExcalidrawEditorUrl(file), '_blank', { alwaysOnTop: false })
+            },
+          },
         )
       }
     })
 
-    ctx.editor.registerCustomEditor(new ExcalidrawEditor())
+    ctx.view.tapContextMenus((items, e) => {
+      const el = e.target as HTMLElement | null
+      if (!el || el.tagName !== 'IMG') return
+      const originSrc = el.getAttribute(ctx.args.DOM_ATTR_NAME.ORIGIN_SRC)
+      const currentFile = ctx.store.state.currentFile
+      if (!originSrc || !currentFile || !el.getAttribute(ctx.args.DOM_ATTR_NAME.LOCAL_IMAGE)) return
+      if (!isExcalidrawFilePath(originSrc)) return
 
-    ctx.setting.changeSchema(schema => {
-      if (!schema.groups.some((x: any) => x.value === 'plugin')) {
-        schema.groups.push({ value: 'plugin', label: 'Plugin' } as any)
-      }
-
-      schema.properties[SETTING_KEY_FONT_HANDWRITING] = {
-        title: i18n.t('handwriting-font'),
-        type: 'string',
-        group: 'plugin',
-        enum: [''],
-        options: {
-          enum_titles: ['DEFAULT'],
+      const resolvedPath = ctx.utils.path.resolve(ctx.utils.path.dirname(currentFile.path), originSrc)
+      const file = toDoc(resolvedPath, currentFile.repo)
+      items.push(
+        {
+          id: `${extensionId}-edit-with-excalidraw`,
+          type: 'normal',
+          ellipsis: false,
+          label: i18n.t('edit-with-excalidraw'),
+          onClick: () => {
+            void ctx.doc.switchDoc(file)
+            ctx.editor.switchEditor('excalidraw')
+          },
         },
-        required: true,
-        defaultValue: '',
-      }
+        {
+          id: `${extensionId}-edit-with-excalidraw-new-window`,
+          type: 'normal',
+          ellipsis: false,
+          label: i18n.t('edit-with-excalidraw-new-window'),
+          onClick: () => {
+            ctx.env.openWindow(buildExcalidrawEditorUrl(file), '_blank', { alwaysOnTop: false })
+          },
+        },
+      )
     })
 
-    ctx.registerHook('SETTING_PANEL_BEFORE_SHOW', async () => {
-      const fonts = ctx.lib.lodash.uniq((await (window as any).queryLocalFonts()).map(x => x.family))
-
+    const applySchema = () => {
       ctx.setting.changeSchema((schema) => {
-        schema.properties[SETTING_KEY_FONT_HANDWRITING].enum = [''].concat(fonts)
-      })
-    })
-
-    if ('registerDocCategory' in ctx.doc) {
-      ctx.doc.registerDocCategory({
-        category: 'excalidraw',
-        displayName: 'Excalidraw',
-        types: [
-          {
-            id: 'excalidraw-excalidraw',
-            displayName: 'Excalidraw File',
-            extension: ['.excalidraw'] as [FileTypes],
-            buildNewContent: () => FILE_JSON
-          },
-          {
-            id: 'excalidraw-svg',
-            displayName: 'Excalidraw SVG',
-            extension: ['.excalidraw.svg'] as [FileTypes],
-            buildNewContent: () => FILE_SVG
-          },
-          {
-            id: 'excalidraw-png',
-            displayName: 'Excalidraw PNG',
-            extension: ['.excalidraw.png'] as [FileTypes],
-            buildNewContent: () => ({ base64Content: FILE_PNG })
-          }
-        ]
+        ensureSettingGroup(schema, 'plugin', 'Plugin')
+        schema.properties[SETTING_KEY_FONT_HANDWRITING] = {
+          title: i18n.t('handwriting-font'),
+          description: i18n.t('handwriting-font-desc'),
+          type: 'string',
+          defaultValue: '',
+          group: 'plugin',
+          options: { inputAttributes: { placeholder: i18n.t('handwriting-placeholder') } },
+        }
       })
     }
-  }
+    applySchema()
+
+    ctx.registerHook('I18N_CHANGE_LANGUAGE', applySchema)
+  },
 })

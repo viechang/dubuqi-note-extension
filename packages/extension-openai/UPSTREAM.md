@@ -6,14 +6,16 @@
 - Upstream license: AGPL-3.0 — Yank Note (purocean)（原始 LICENSE 完整保留在本目录）
 - Maintainer fork: `viechang/dubuqi-note-extension` (`packages/extension-openai`)，npm 包 `@viechang/extension-openai`，**非 Yank Note 官方扩展**。
 
-## Dubuqi modifications（本包 src/ 为上游对应版本源码 + 以下改动重建）
+## Dubuqi modifications（1.8.0 系统重构）
 
-- requestApi 由已删除的 ctx.api.proxyRequest 迁移到 ctx.api.proxyFetch（业务 Authorization 经 x-proxy-headers 与内部凭证隔离，浏览器端只发同源请求符合 connect-src self），增加 res.ok 检查
-- schema 中 2 处 i18n.$$t 改为 i18n.t；新增 settingKeyBaseUrl（plugin.editor-openai.base-url，默认 https://api.openai.com/v1）支持自定义兼容网关
-- completion/edit 请求改用 /v1/completions 与 /v1/edits 并在 body 中携带 model（替换已退役的 /v1/engines/<model>/... 路径），默认模型更新为 gpt-4o-mini 等现代模型、默认类型 chat
-- 新增 OpenAI: Test connection 用户动作便于验证代理与凭证转发；document.querySelector 加可选链防御；保留 requirements.premium: true
+- 基于宿主新版 `proxyFetch`（`jsonBody` + `sse: true` + `idleTimeout` + `proxy` 参数）重写 `OpenAIService`（`src/openai.ts`），Token 存 `ctx.utils.storage`（`tokenStorageKey` 不变），不在 schema 中放 `-token` 键；支持空 token 免鉴权本地服务与任意长度 token（去掉旧 `<40` 限制）；401/403 自动引导填 Token。
+- Edit 弃用已下线的 `/v1/edits` 改走 `/chat/completions`；Completion 默认 Chat FIM（可选 Legacy `/completions`）；模型名支持任意自定义（不再强制重置到写死列表）并提供 `/models` 拉取下拉候选。
+- 面板改为 Chat / Edit / Completion 三模式实时流式输出结果区 + 停止/插入/替换选区/复制；内联补全仅显式触发，取消静默处理，建议纯文本 `insertText`。
+- 纯请求与流解码逻辑拆到 `src/openai-core.ts` 并配 Vitest 单测；四语言 i18n（`createI18n` 的 `t`）；移除 `$$t`、`proxyRequest`、runtime-api 运行时 `ctx` 与所有显式 `any`；UI 全面采用语义 token、原生 `title`/`aria-label` 与基线对齐行布局。
+- 工具链：Vite `8.4.6`（Rolldown，`vue` → `ctx.lib.vue`）、TypeScript `7.1.2`（`strict` + `noImplicitAny` + `tsc`/`vue-tsc` 双检查）、Sass `2.3.0` 显式声明、`markdown-it@15.3.0` 类型、`@types/node@26.6.12`。
 
 ## Build notes
 
-- 执行 `pnpm --filter @viechang/extension-openai build`（vite / esbuild + post-build + verify-dist），不运行 vue-tsc；产物提交进 git 供 CI OIDC 直接发布。
+- `pnpm --filter @viechang/extension-openai build` 生成并校验 `dist/index.js`、`dist/style.css`（提交 git 供 CI OIDC 发布）。
+- `pnpm --filter @viechang/extension-openai typecheck` 运行 `tsc 7.1` 与 `vue-tsc` 双检查。
 - License of this fork: AGPL-3.0.

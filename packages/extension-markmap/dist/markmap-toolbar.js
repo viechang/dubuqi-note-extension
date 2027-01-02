@@ -15,12 +15,9 @@
   const isRenderFunction = (c) => (c == null ? void 0 : c.vtype) === VTYPE_FUNCTION;
   function jsx(type, props) {
     let vtype;
-    if (typeof type === "string")
-      vtype = VTYPE_ELEMENT;
-    else if (typeof type === "function")
-      vtype = VTYPE_FUNCTION;
-    else
-      throw new Error("Invalid VNode type");
+    if (typeof type === "string") vtype = VTYPE_ELEMENT;
+    else if (typeof type === "function") vtype = VTYPE_FUNCTION;
+    else throw new Error("Invalid VNode type");
     return {
       vtype,
       type,
@@ -35,22 +32,18 @@
     isSvg: false
   };
   function insertDom(parent, nodes) {
-    if (!Array.isArray(nodes))
-      nodes = [nodes];
+    if (!Array.isArray(nodes)) nodes = [nodes];
     nodes = nodes.filter(Boolean);
-    if (nodes.length)
-      parent.append(...nodes);
+    if (nodes.length) parent.append(...nodes);
   }
   function mountAttributes(domElement, props, env) {
     for (const key in props) {
-      if (key === "key" || key === "children" || key === "ref")
-        continue;
+      if (key === "key" || key === "children" || key === "ref") continue;
       if (key === "dangerouslySetInnerHTML") {
         domElement.innerHTML = props[key].__html;
       } else if (key === "innerHTML" || key === "textContent" || key === "innerText" || key === "value" && ["textarea", "select"].includes(domElement.tagName)) {
         const value = props[key];
-        if (value != null)
-          domElement[key] = value;
+        if (value != null) domElement[key] = value;
       } else if (key.startsWith("on")) {
         domElement[key.toLowerCase()] = props[key];
       } else {
@@ -134,14 +127,12 @@
           });
         }
         const children = mountChildren(props.children, childEnv);
-        if (children != null)
-          insertDom(node, children);
+        if (children != null) insertDom(node, children);
       }
       const {
         ref
       } = props;
-      if (typeof ref === "function")
-        ref(node);
+      if (typeof ref === "function") ref(node);
       return node;
     }
     throw new Error("mount: Invalid Vnode!");
@@ -169,8 +160,7 @@
   let promise;
   function safeCaller(fn) {
     return async (...args) => {
-      if (promise)
-        return;
+      if (promise) return;
       promise = fn(...args);
       try {
         await promise;
@@ -220,6 +210,16 @@
           });
         }
       });
+      this.register({
+        id: "dark",
+        title: "Toggle dark theme",
+        content: _Toolbar.icon(
+          "M10 4a6 6 0 0 0 0 12a6 6 0 0 0 0 -12v2a4 4 0 0 1 0 8z"
+        ),
+        onClick: () => {
+          document.documentElement.classList.toggle("markmap-dark");
+        }
+      });
       this.render();
     }
     static create(mm) {
@@ -236,6 +236,7 @@
       };
       return /* @__PURE__ */ jsx("svg", { width: "20", height: "20", viewBox: "0 0 20 20", children: /* @__PURE__ */ jsx("path", { ...attrs, d: path }) });
     }
+    /** @deprecated Set `showBrand` instead. */
     setBrand(show) {
       this.showBrand = show;
       return this.render();
@@ -246,8 +247,7 @@
     getHandler(handle) {
       handle = safeCaller(handle);
       return () => {
-        if (this.markmap)
-          handle(this.markmap);
+        if (this.markmap) handle(this.markmap);
       };
     }
     setItems(items) {
@@ -261,8 +261,7 @@
       const items = this.items.map((item) => {
         if (typeof item === "string") {
           const data = this.registry[item];
-          if (!data)
-            console.warn(`[markmap-toolbar] ${item} not found`);
+          if (!data) console.warn(`[markmap-toolbar] ${item} not found`);
           return data;
         }
         return item;
@@ -285,7 +284,8 @@
     "zoomIn",
     "zoomOut",
     "fit",
-    "recurse"
+    "recurse",
+    "dark"
   ];
   let Toolbar = _Toolbar;
   exports.Toolbar = Toolbar;

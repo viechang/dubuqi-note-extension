@@ -1,10 +1,14 @@
-import { registerPlugin } from '@yank-note/runtime-api'
-import { MarkdownItPlugin, defaultKrokiImgUrl, settingKeyKrokiUrl } from './kroki'
+import { ensureSettingGroup, registerPlugin } from './host'
+import { createMarkdownItPlugin } from './kroki'
+import { defaultKrokiImgUrl, KROKI_TYPES, localKrokiExampleUrl, settingKeyKrokiUrl } from './kroki-core'
+import { createKrokiI18n } from './i18n'
 
 const extensionId = __EXTENSION_ID__
 
+const typeChoices = KROKI_TYPES.join(',')
+
 const textFormatA = `\`\`\`\${2:js}
-// --kroki-- \${1|wavedrom,blockdiag,bpmn,bytefield,seqdiag,actdiag,nwdiag,packetdiag,rackdiag,c4plantuml,d2,dbml,ditaa,erd,excalidraw,graphviz,mermaid,nomnoml,pikchr,plantuml,structurizr,svgbob,symbolator,tikz,vega,vegalite,wireviz|}
+// --kroki-- \${1|${typeChoices}|}
 \${3:{ signal: [
   { name: "clk",         wave: "p.....|..." \\},
   { name: "Data",        wave: "x.345x|=.x", data: ["head", "body", "tail", "data"] \\},
@@ -15,7 +19,7 @@ const textFormatA = `\`\`\`\${2:js}
 \`\`\``
 
 const textFormatB = `\`\`\`kroki
-\${1|wavedrom,blockdiag,bpmn,bytefield,seqdiag,actdiag,nwdiag,packetdiag,rackdiag,c4plantuml,d2,dbml,ditaa,erd,excalidraw,graphviz,mermaid,nomnoml,pikchr,plantuml,structurizr,svgbob,symbolator,tikz,vega,vegalite,wireviz|}
+\${1|${typeChoices}|}
 \${2:{ signal: [
   { name: "clk",         wave: "p.....|..." \\},
   { name: "Data",        wave: "x.345x|=.x", data: ["head", "body", "tail", "data"] \\},
@@ -27,39 +31,38 @@ const textFormatB = `\`\`\`kroki
 
 registerPlugin({
   name: extensionId,
-  register: ctx => {
-    const i18n = ctx.i18n.createI18n({
-      en: {
-        'kroki.image-url': 'Kroki Image URL',
-      },
-      'zh-CN': {
-        'kroki.image-url': 'Kroki 图片地址',
-      }
-    })
+  register (ctx) {
+    const i18n = createKrokiI18n(ctx)
 
-    ctx.markdown.registerPlugin(MarkdownItPlugin)
+    ctx.markdown.registerPlugin(createMarkdownItPlugin(ctx))
 
-    ctx.editor.tapSimpleCompletionItems(items => {
+    ctx.editor.tapSimpleCompletionItems((items) => {
       /* eslint-disable no-template-curly-in-string */
       items.push(
-        { language: 'markdown', label: '/ ``` Kroki Format: ```[lang]', insertText: textFormatA, block: true },
-        { language: 'markdown', label: '/ ``` kroki Format: ```kroki', insertText: textFormatB, block: true },
+        { language: 'markdown', label: i18n.t('completion-a'), insertText: textFormatA, block: true },
+        { language: 'markdown', label: i18n.t('completion-b'), insertText: textFormatB, block: true },
       )
     })
 
-    ctx.setting.changeSchema(schema => {
-      if (!schema.groups.some((x: any) => x.value === 'plugin')) {
-        schema.groups.push({ value: 'plugin', label: 'Plugin' } as any)
-      }
+    const applySchema = () => {
+      ctx.setting.changeSchema((schema) => {
+        ensureSettingGroup(schema, 'plugin', 'Plugin')
+        schema.properties[settingKeyKrokiUrl] = {
+          title: i18n.t('kroki.image-url'),
+          type: 'string',
+          defaultValue: defaultKrokiImgUrl,
+          description: i18n.t('kroki.image-url-desc'),
+          suggestions: [
+            { label: defaultKrokiImgUrl, value: defaultKrokiImgUrl },
+            { label: localKrokiExampleUrl, value: localKrokiExampleUrl },
+          ],
+          group: 'plugin',
+          required: true,
+        }
+      })
+    }
 
-      schema.properties[settingKeyKrokiUrl] = {
-        title: i18n.t('kroki.image-url'),
-        type: 'string',
-        defaultValue: defaultKrokiImgUrl,
-        description: 'e.g. ' + defaultKrokiImgUrl,
-        group: 'plugin',
-        required: true,
-      }
-    })
-  }
+    applySchema()
+    ctx.registerHook('I18N_CHANGE_LANGUAGE', applySchema)
+  },
 })

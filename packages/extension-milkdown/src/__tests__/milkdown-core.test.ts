@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest'
+import {
+  getDocUri,
+  isAbsoluteOrProtocolSrc,
+  normalizePosixPath,
+  resolveImageDisplaySrc,
+  resolveRelativePosix,
+  shouldReloadEditor,
+} from '../milkdown-core'
+
+describe('milkdown-core pure helpers', () => {
+  it('builds stable doc uri and detects missing fields', () => {
+    expect(getDocUri({ repo: 'r', path: '/a/b.md' })).toBe('r\u0000/a/b.md')
+    expect(getDocUri(null)).toBe('')
+    expect(getDocUri({ repo: '', path: '/a.md' })).toBe('')
+  })
+
+  it('does NOT reload editor on autosave object refresh, DOES reload on switch or external edit', () => {
+    const uriA = getDocUri({ repo: 'r', path: 'a.md' })
+    const uriB = getDocUri({ repo: 'r', path: 'b.md' })
+
+    // 自动保存后：currentFile 引用变化且 file.content 变为刚回写的 Markdown → 不重载（保留光标）
+    expect(shouldReloadEditor({
+      prevUri: uriA,
+      nextUri: uriA,
+      fileContent: '# edited',
+      currentContent: '# edited',
+      lastEmittedMarkdown: '# edited',
+    })).toBe(false)
+
+    // 切换文件 → 重载
+    expect(shouldReloadEditor({
+      prevUri: uriA,
+      nextUri: uriB,
+      fileContent: 'other',
+      currentContent: '# edited',
+      lastEmittedMarkdown: '# edited',
+    })).toBe(true)
+
+    // 同文件外部修改（既非当前内容也非刚回写也非初始装载文本） → 重载
+    expect(shouldReloadEditor({
+      prevUri: uriA,
+      nextUri: uriA,
+      fileContent: 'external edit from disk',
+      currentContent: '# edited',
+      lastEmittedMarkdown: '# edited',
+      loadedFileContent: '# original',
+    })).toBe(true)
+  })
+
+  it('does NOT mistake Milkdown serialization normalization for an external disk edit', () => {
+    const uriA = getDocUri({ repo: 'r', path: 'a.md' })
+    const rawDisk = '# Title\n\n$E=mc^2$'
+    const normalized = '# Title\n\n$E = mc^2$\n'
+    // 初始装载后 Milkdown 规范化产生与磁盘原文不同的序列化文本，但 file.content 仍是磁盘原文 → 不重载
+    expect(shouldReloadEditor({
+      prevUri: uriA,
+      nextUri: uriA,
+      fileContent: rawDisk,
+      currentContent: normalized,
+      lastEmittedMarkdown: normalized,
+      loadedFileContent: rawDisk,
+    })).toBe(false)
+  })
+
+  it('resolves relative paths across Windows/POSIX segment forms deterministically', () => {
+    expect(normalizePosixPath('/notes/a/../b/./c.md')).toBe('/notes/b/c.md')
+    expect(normalizePosixPath('a/b/../../c.md')).toBe('c.md')
+    expect(resolveRelativePosix('/docs/guide/readme.md', './img/a.png')).toBe('/docs/guide/img/a.png')
+    expect(resolveRelativePosix('/docs/guide/readme.md', '../assets/pic.png')).toBe('/docs/assets/pic.png')
+    expect(resolveRelativePosix('readme.md', 'img/a.png')).toBe('img/a.png')
+  })
+
+  it('resolves image display src without mutating protocol urls', () => {
+    const build = (repo: string, p: string) => `/api/attachment?repo=${repo}&path=${encodeURIComponent(p)}`
+    expect(isAbsoluteOrProtocolSrc('https://cdn.x/a.png')).toBe(true)
+    expect(isAbsoluteOrProtocolSrc('data:image/png;base64,AAA')).toBe(true)
+    expect(isAbsoluteOrProtocolSrc('img/a.png')).toBe(false)
+    const file = { repo: 'main', path: '/notes/doc.md' }
+    expect(resolveImageDisplaySrc('./pic.png', file, build)).toContain(encodeURIComponent('/notes/pic.png'))
+    expect(resolveImageDisplaySrc('https://example.com/p.png', file, build)).toBe('https://example.com/p.png')
+  })
+})

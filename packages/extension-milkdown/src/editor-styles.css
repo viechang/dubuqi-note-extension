@@ -1,0 +1,198 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--milkdown-bg, #fff);
+  color: var(--milkdown-fg, #1f2937);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+.milkdown-host,
+.milkdown-host > div,
+.milkdown-host .milkdown {
+  min-height: 100%;
+}
+
+.milkdown-prosemirror {
+  box-sizing: border-box;
+  min-height: calc(100vh - 24px);
+  padding: 20px 28px 64px;
+  outline: none;
+  color: var(--milkdown-fg, #1f2937);
+  background: var(--milkdown-bg, #fff);
+  font-size: 15px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ProseMirror .ProseMirror-yaml,
+.ProseMirror [data-type='frontmatter'] {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.milkdown-prosemirror a {
+  color: var(--g-color-accent-ink, #1266ec);
+}
+
+.milkdown-prosemirror blockquote {
+  margin: 12px 0;
+  padding: 4px 14px;
+  border-left: 3px solid var(--g-color-accent, #1470fb) !important;
+  color: var(--milkdown-muted, #6b7280);
+  background: var(--milkdown-surface, #f7f8fa);
+  border-radius: 0 6px 6px 0;
+}
+
+.milkdown-prosemirror hr {
+  margin: 20px 0;
+  border: 0;
+  border-top: 1px solid var(--milkdown-border, rgba(0, 0, 0, 0.12));
+}
+
+.milkdown-prosemirror pre {
+  background: var(--milkdown-code-bg, #f4f6f8);
+  color: var(--milkdown-fg, #1f2937);
+  border: 1px solid var(--milkdown-border, rgba(0, 0, 0, 0.1));
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-x: auto;
+}
+
+.milkdown-prosemirror code {
+  background: var(--milkdown-code-bg, #f4f6f8);
+  color: inherit;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+}
+
+.milkdown-prosemirror pre code {
+  background: transparent;
+  padding: 0;
+  font-size: inherit;
+}
+
+.milkdown-prosemirror table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 12px 0;
+}
+
+.milkdown-prosemirror th,
+.milkdown-prosemirror td {
+  border: 1px solid var(--milkdown-border, rgba(0, 0, 0, 0.14));
+  padding: 6px 10px;
+}
+
+.dubuqi-milkdown-image {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+.ProseMirror-selectednode.dubuqi-milkdown-image,
+.ProseMirror-selectednode .dubuqi-milkdown-image {
+  outline: 2px solid var(--g-color-accent, #1470fb);
+  outline-offset: 2px;
+}
+
+/* 数学节点 */
+.dubuqi-math-node {
+  cursor: pointer;
+}
+
+.dubuqi-math-inline {
+  display: inline-block;
+  padding: 0 2px;
+  border-radius: 4px;
+}
+
+.dubuqi-math-inline:hover {
+  background: rgba(20, 112, 251, 0.1);
+}
+
+.dubuqi-math-block {
+  margin: 10px 0;
+  padding: 8px 12px;
+  overflow-x: auto;
+  text-align: center;
+  border-radius: 6px;
+}
+
+.dubuqi-math-block:hover {
+  background: var(--milkdown-surface, #f7f8fa);
+}
+
+.ProseMirror-selectednode.dubuqi-math-node {
+  outline: 1px solid var(--g-color-accent, #1470fb);
+}
+
+/* Milkdown 组件基础排版（code-block / link-tooltip / table） */
+.milkdown-code-block {
+  margin: 12px 0;
+  border: 1px solid var(--milkdown-border, rgba(0, 0, 0, 0.14));
+  border-radius: 8px;
+  background: var(--milkdown-code-bg, #f4f6f8);
+  overflow: hidden;
+}
+
+.milkdown-code-block .cm-editor {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  background: transparent;
+  color: var(--milkdown-fg, #1f2937);
+}
+
+.milkdown-code-block .cm-scroller {
+  overflow: auto;
+  min-height: 40px;
+  max-height: 480px;
+}
+
+.milkdown-code-block button,
+.milkdown-link-tooltip button,
+.milkdown-link-edit button,
+.milkdown-link-preview button {
+  cursor: pointer;
+  border: 1px solid var(--milkdown-border, rgba(0, 0, 0, 0.12));
+  border-radius: 4px;
+  background: var(--milkdown-bg, #fff);
+  color: var(--milkdown-fg, #1f2937);
+  padding: 2px 6px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.milkdown-code-block button:hover {
+  background: rgba(20, 112, 251, 0.12);
+}
+
+.milkdown-code-language-search input,
+.milkdown-link-edit input {
+  border: 1px solid var(--milkdown-border, rgba(0, 0, 0, 0.2));
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 12px;
+  background: var(--milkdown-bg, #fff);
+  color: var(--milkdown-fg, #1f2937);
+}
+
+.milkdown-link-edit,
+.milkdown-link-preview {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  background: var(--milkdown-bg, #fff);
+  color: var(--milkdown-fg, #1f2937);
+  border: 1px solid var(--milkdown-border, rgba(0, 0, 0, 0.16));
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  font-size: 13px;
+}

@@ -1,112 +1,117 @@
-import { BaseCustomEditor, registerPlugin } from '@yank-note/runtime-api'
-import type { Components, CustomEditorCtx, Doc } from '@yank-note/runtime-api/types/types/renderer/types'
-import { buildEditorUrl, createDrawioFile, FILE_PNG, FILE_SVG, FILE_XML } from './lib'
-import { MarkdownItPlugin } from './drawio'
-import i18n from './i18n'
-
-import './style.css'
+import type { HostDoc } from './host'
+import { registerPlugin } from './host'
+import DrawioCustomEditor from './DrawioCustomEditor.vue'
+import { createDrawioMarkdownPlugin } from './drawio'
+import { createDrawioI18n } from './i18n'
+import { buildInitialDrawioSvg, INITIAL_DRAWIO_XML, isDrawioFilePath, MINIMAL_PNG_BASE64 } from './drawio-core'
+import { buildDrawioEditorUrl, drawioEditorState } from './editor-state'
 
 const extensionId = __EXTENSION_ID__
 
-type FileTypes = '.drawio' | '.drawio.svg' | '.drawio.png'
+function toDoc (path: string, repo: string, name?: string): HostDoc {
+  return {
+    repo,
+    path,
+    name: name || path.split('/').filter(Boolean).pop() || path,
+    type: 'file',
+  }
+}
 
 registerPlugin({
   name: extensionId,
-  register: ctx => {
-    const supportedFileTypes: FileTypes[] = ['.drawio', '.drawio.svg', '.drawio.png']
-    ctx.markdown.registerPlugin(MarkdownItPlugin)
+  register (ctx) {
+    const i18n = createDrawioI18n(ctx)
 
+    ctx.markdown.registerPlugin(createDrawioMarkdownPlugin(ctx))
 
-    class DrawioEditor extends BaseCustomEditor {
-      name = 'drawio'
-      displayName = 'Drawio'
-      hiddenPreview = true
-      supportedFileTypes = supportedFileTypes
-      labels = {
-        createFile: i18n.t('create-drawio-file'),
-        openFile: i18n.t('edit-in-new-window'),
-      }
+    ctx.editor.registerCustomEditor({
+      name: 'drawio',
+      get displayName () { return i18n.t('display-name') },
+      hiddenPreview: true,
+      component: DrawioCustomEditor,
+      when ({ doc }) {
+        return !!(doc && doc.type === 'file' && isDrawioFilePath(doc.path))
+      },
+      getIsDirty: () => drawioEditorState.dirty.value,
+    })
 
-      buildEditorUrl (ctx: CustomEditorCtx) {
-        if (!ctx.doc) {
-          throw new Error('Need Doc')
-        }
+    ctx.doc.registerDocCategory({
+      category: 'drawio',
+      get displayName () { return i18n.t('display-name') },
+      types: [
+        {
+          id: 'drawio-drawio',
+          get displayName () { return i18n.t('create-drawio-file') },
+          extension: ['.drawio'],
+          plain: true,
+          buildNewContent: () => INITIAL_DRAWIO_XML,
+        },
+        {
+          id: 'drawio-svg',
+          get displayName () { return i18n.t('create-drawio-svg') },
+          extension: ['.drawio.svg'],
+          plain: true,
+          buildNewContent: () => buildInitialDrawioSvg(),
+        },
+        {
+          id: 'drawio-png',
+          get displayName () { return i18n.t('create-drawio-png') },
+          extension: ['.drawio.png'],
+          plain: false,
+          buildNewContent: () => ({ base64Content: MINIMAL_PNG_BASE64 }),
+        },
+      ],
+    })
 
-        return buildEditorUrl(ctx.doc)
-      }
-
-      createFile = 'registerDocCategory' in ctx.doc
-        ? undefined
-        : function (node: Components.Tree.Node) {
-          return createDrawioFile(node)
-        }
-    }
-
-    const editor = new DrawioEditor()
-    ctx.editor.registerCustomEditor(editor)
-
-    ctx.view.tapContextMenus((items, e) => {
-      const el = e.target as HTMLElement
-      const originSrc = el.getAttribute(ctx.args.DOM_ATTR_NAME.ORIGIN_SRC)
-      const currentFile = ctx.store.state.currentFile
-
-      if (
-        el.tagName === 'IMG' &&
-        el.getAttribute(ctx.args.DOM_ATTR_NAME.LOCAL_IMAGE) &&
-        originSrc &&
-        currentFile &&
-        editor.supported({ type: 'file', name: ctx.utils.path.basename(originSrc), repo: '', path: originSrc })
-      ) {
-        const repo = currentFile.repo
-        const path = ctx.utils.path.resolve(
-          ctx.utils.path.dirname(currentFile.path),
-          originSrc
-        )
-
-        const name = ctx.utils.path.basename(path)
-
-        const file: Doc = { type: 'file', repo, path, name }
-
+    // 文件树右键菜单：支持直接在当前标签打开 Draw.io 编辑器或新窗口编辑
+    ctx.tree.tapContextMenus((items, node) => {
+      if (node.type === 'file' && isDrawioFilePath(node.path)) {
+        const file = toDoc(node.path, node.repo, node.name)
         items.push(
           {
-            id: __EXTENSION_ID__ + '-edit-with-drawio',
+            id: `${extensionId}-open-editor-tree`,
             type: 'normal',
-            ellipsis: false,
             label: i18n.t('edit-with-drawio'),
-            onClick: async () => {
-              ctx.doc.switchDoc(file)
+            onClick: () => {
+              void ctx.doc.switchDoc(file)
               ctx.editor.switchEditor('drawio')
-            }
+            },
+          },
+          {
+            id: `${extensionId}-open-new-window-tree`,
+            type: 'normal',
+            label: i18n.t('edit-in-new-window'),
+            onClick: () => {
+              ctx.env.openWindow(buildDrawioEditorUrl(file), '_blank', { alwaysOnTop: false })
+            },
           },
         )
       }
     })
 
-    if ('registerDocCategory' in ctx.doc) {
-      ctx.doc.registerDocCategory({
-        category: 'drawio',
-        displayName: 'Drawio',
-        types: [
-          {
-            id: 'drawio-drawio',
-            displayName: 'Drawio File',
-            extension: ['.drawio'] as [FileTypes],
-            buildNewContent: () => FILE_XML
+    // 预览中本地 drawio 图片右键「使用 Draw.io 编辑」
+    ctx.view.tapContextMenus((items, e) => {
+      const el = e.target as HTMLElement | null
+      if (!el || el.tagName !== 'IMG') return
+      const originSrc = el.getAttribute(ctx.args.DOM_ATTR_NAME.ORIGIN_SRC)
+      const currentFile = ctx.store.state.currentFile
+      if (!originSrc || !currentFile || !el.getAttribute(ctx.args.DOM_ATTR_NAME.LOCAL_IMAGE)) return
+      if (!isDrawioFilePath(originSrc)) return
+
+      const resolvedPath = ctx.utils.path.resolve(ctx.utils.path.dirname(currentFile.path), originSrc)
+      const file = toDoc(resolvedPath, currentFile.repo)
+      items.push(
+        {
+          id: `${extensionId}-edit-with-drawio`,
+          type: 'normal',
+          ellipsis: false,
+          label: i18n.t('edit-with-drawio'),
+          onClick: () => {
+            void ctx.doc.switchDoc(file)
+            ctx.editor.switchEditor('drawio')
           },
-          {
-            id: 'drawio-svg',
-            displayName: 'Drawio SVG',
-            extension: ['.drawio.svg'] as [FileTypes],
-            buildNewContent: () => FILE_SVG
-          },
-          {
-            id: 'drawio-png',
-            displayName: 'Drawio PNG',
-            extension: ['.drawio.png'] as [FileTypes],
-            buildNewContent: () => ({ base64Content: FILE_PNG })
-          }
-        ]
-      })
-    }
-  }
+        },
+      )
+    })
+  },
 })

@@ -6,15 +6,17 @@
 - Upstream license: AGPL-3.0 — Yank Note (purocean)（原始 LICENSE 完整保留在本目录）
 - Maintainer fork: `viechang/dubuqi-note-extension` (`packages/extension-milkdown`)，npm 包 `@viechang/extension-milkdown`，**非 Yank Note 官方扩展**。
 
-## Dubuqi modifications（本包 src/ 为上游对应版本源码 + 以下改动重建）
+## Dubuqi modifications（2.0.0 大版本重构）
 
-- IFrame 改为 trusted: true 同源 /embed/，把 <link> 与外链 script（embed-boot.js + editor/index.js）直接写入 html 交给装载器顺序加载，彻底移除依赖 contentDocument 的 onLoad 注入（P2 默认不透明沙箱下 contentDocument 为 null 必崩）
-- 新增 editor/embed-boot.js 外链脚本设置 iframe globalThis.ctx = window.parent.ctx（满足 editor/index.js 模块初始化时读取 globalThis.ctx 的约定）
-- 禁用入口改为外层 Vue 普通按钮调用 ctx.showExtensionManager，去除被 CSP 拦截的 javascript: 链接
-- editor/index.js 与 style.css 沿用上游预构建产物（字体已内联 data URI，符合 font-src data:）
-- 保留 requirements.premium: true
+- 编辑器引擎由上游 1.2.2 预构建产物改为基于 `@milkdown/kit@8.0.0` + `@milkdown/theme-nord@8.0.0` 源码重建（Vite `8.4.6` IIFE 单文件 `external: []`，组件所需的 Vue 随编辑器打包在独立 `/embed/` 文档内自洽运行）。
+- Milkdown v8 移除了 v7 的 emotion theme manager、`plugin-menu`（6.5.4 停在 v6）、`switchTheme` 等旧 API；改用 v8 `commonmark`/`gfm`/`frontmatter`/`clipboard`/`codeBlockComponent`/`linkTooltipPlugin` 及 `.config(ctx => ctx.update(...))` 配置方式，样式通过 `editor-styles.css` + 宿主主题 CSS 变量控制。
+- `@milkdown/plugin-math` 停留在 v7（peer `^7.2.0`），在 `src/math-plugin.ts` 用 v8 `$remark`/`$nodeSchema` 移植到 `remark-math@6.0.0` + `katex@0.19.8`（叶子节点 + `throwOnError: false` + 双击编辑 + 工具栏插入）。
+- 自定义图片 NodeView（`src/image-node-view.ts`）在展示层解析相对路径到宿主附件 URL 而不改写文档内相对路径。
+- 修复 `getIsDirty` 缺失导致切文档静默丢稿、`currentFile` 引用监听导致每次保存都重建编辑器丢光标的问题（`shouldReloadEditor` 判定外部变更才重建，配单测）。
+- 不再使用 `embed-boot.js` 或 `@yank-note/runtime-api` 的 `ctx` 导出；在入口函数内延迟读取 `window.parent.ctx`；`CustomEditor.vue` 中关闭脚本标签写为 `<\/script>` 避免 SFC 字符串截断。
 
 ## Build notes
 
-- 执行 `pnpm --filter @viechang/extension-milkdown build`（vite / esbuild + post-build + verify-dist），不运行 vue-tsc；产物提交进 git 供 CI OIDC 直接发布。
+- `pnpm --filter @viechang/extension-milkdown build` 生成 `main/` 与 `editor/`（含 `editor/assets/` 本地 KaTeX woff2 字体与 `editor/style.css`）并执行 `verify-dist`，产物提交 git 供 CI OIDC 直接发布。
+- `pnpm --filter @viechang/extension-milkdown typecheck` 运行 `tsc 7.1` 与 `vue-tsc` 双检查。
 - License of this fork: AGPL-3.0.

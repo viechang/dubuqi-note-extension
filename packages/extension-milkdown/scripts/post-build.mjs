@@ -1,25 +1,25 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const dir = path.resolve("main")
-if (fs.existsSync(dir)) {
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+
+for (const dirName of ['main', 'editor']) {
+  const dir = path.join(root, dirName)
+  fs.mkdirSync(dir, { recursive: true })
   const cssFiles = fs.readdirSync(dir).filter(f => f.endsWith('.css') && f !== 'style.css')
   if (cssFiles.length === 1 && !fs.existsSync(path.join(dir, 'style.css'))) {
     fs.renameSync(path.join(dir, cssFiles[0]), path.join(dir, 'style.css'))
   }
+  const styleCss = path.join(dir, 'style.css')
+  if (!fs.existsSync(styleCss)) fs.writeFileSync(styleCss, '', 'utf8')
 }
 
-// 确保 editor/ 下的外链引导脚本存在（在严格 CSP 下先于 editor/index.js 设置 iframe 内 globalThis.ctx）。
-const editorDir = path.resolve('editor')
-fs.mkdirSync(editorDir, { recursive: true })
-fs.writeFileSync(path.join(editorDir, 'embed-boot.js'), `/**
- * Milkdown /embed/ 外部引导脚本（经典外链脚本，在严格 CSP script-src 'self' 下可加载执行）。
- * 在 editor/index.js 之前由 /embed/ 装载器顺序加载，确保 editor bundle 初始化时能读到 globalThis.ctx。
- */
-(function () {
-  var parentCtx = window.parent && window.parent.ctx
-  if (parentCtx) {
-    window.ctx = parentCtx
-  }
-})()
-`, 'utf8')
+// 如果 editor/ 下还有多个 css（非 style.css），合并进 style.css 保证 /embed/ 只链接一份样式
+const editorDir = path.join(root, 'editor')
+const extraCss = fs.readdirSync(editorDir).filter(f => f.endsWith('.css') && f !== 'style.css')
+if (extraCss.length) {
+  let combined = fs.readFileSync(path.join(editorDir, 'style.css'), 'utf8')
+  for (const f of extraCss) combined += '\n' + fs.readFileSync(path.join(editorDir, f), 'utf8')
+  fs.writeFileSync(path.join(editorDir, 'style.css'), combined, 'utf8')
+}

@@ -1,302 +1,396 @@
 <template>
-  <p v-if="img"><img :src="img" only-child="true" /></p>
-  <component :is="fence ? 'div' : Fragment" :class="{'markmap-preview': true, 'skip-export': true, hidden: !!img}">
-    <div class="markmap-preview-action">
-      <button class="btn small" @click="downloadSvg">SVG</button>
-      <button class="btn small" @click="downloadPng">PNG</button>
-      <button class="btn small" @click="init">{{_$t('reload')}}</button>
-      <button class="btn small" @click="newWindow">{{_$t('open-in-new-window')}}</button>
+  <div class="markmap-preview-root">
+    <p v-if="img" class="markmap-export-img"><img :src="img" alt="Markmap" /></p>
+    <div :class="['markmap-preview', fence ? 'is-fence' : 'is-full', { hidden: !!img }]">
+      <div class="markmap-preview-action">
+        <button type="button" class="btn small" title="SVG" @click="downloadSvg">SVG</button>
+        <button type="button" class="btn small" title="PNG" @click="downloadPng">PNG</button>
+        <button type="button" class="btn small" :title="i18n.t('reload')" @click="reloadFrame">{{ i18n.t('reload') }}</button>
+        <button type="button" class="btn small" :title="i18n.t('open-in-new-window')" @click="openNewWindow">{{ i18n.t('open-in-new-window') }}</button>
+      </div>
+      <iframe
+        v-if="srcUrl"
+        ref="iframeRef"
+        class="markmap-iframe"
+        :src="srcUrl"
+        frameborder="0"
+        title="Markmap"
+        @load="onIframeLoad"
+      />
     </div>
-    <iframe
-      v-if="src"
-      ref="iframe"
-      :onload="onIframeLoad"
-      :src="src"
-      frameborder="0"
-      width="100%"
-      height="100%" />
-  </component>
+  </div>
 </template>
 
 <script lang="ts" setup>
-import { ctx } from '@yank-note/runtime-api'
-import type { Doc } from '@yank-note/runtime-api/types/types/share/types'
-import type MarkdownIt from '@yank-note/runtime-api/types/types/third-party/markdown-it'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { errorMessage, getHostCtx } from './host'
+import type { HostDoc } from './host'
+import type { MarkdownIt } from 'markdown-it'
 import type { Markmap } from 'markmap-view'
 import type { ITransformHooks, Transformer } from 'markmap-lib'
-import { buildHTML, linkApi, wikiLinksApi } from './helper'
+import {
+  buildHTML,
+  getLinkApi,
+  getWikiLinksApi,
+  serializeSvgForExport,
+  waitForMarkmapReady,
+  type ReadyPollToken,
+} from './helper'
+import { createMarkmapI18n } from './i18n'
 
 const RULE_NAME = 'wiki-links'
-const logger = ctx.utils.getLogger('markmap-previewer')
-const Fragment = ctx.lib.vue.defineComponent({
-  setup (_, { slots }) {
-    return () => slots.default?.()
+
+interface D3Like {
+  zoomIdentity: {
+    scale: (k: number) => unknown
   }
+}
+
+interface MarkmapWindow extends Window {
+  __markmapReady?: boolean
+  __markmapBootstrapped?: boolean
+  markmap?: {
+    Markmap: { create: (el: string, opts: Record<string, unknown>, root: unknown) => Markmap }
+    Transformer: new (plugins: unknown[]) => Transformer
+    builtInPlugins: unknown[]
+    Toolbar: { create: (mm: Markmap) => { el: HTMLElement, showBrand: boolean } }
+    globalCSS?: string
+  }
+  transformer?: Transformer
+  mm?: Markmap
+  d3?: D3Like
+  markdown?: { enable: (names: string[], ignoreInvalid?: boolean) => void, disable: (names: string[], ignoreInvalid?: boolean) => void }
+}
+
+const props = withDefaults(defineProps<{
+  file?: HostDoc | null
+  source: string
+  fence?: boolean
+}>(), {
+  file: undefined,
+  fence: true,
 })
 
-const img = ctx.lib.vue.ref('')
-const src = ctx.lib.vue.ref('')
-const iframe = ctx.lib.vue.ref<HTMLIFrameElement>()
-const { $t: _$t } = ctx.i18n.useI18n()
+const ctx = getHostCtx()
+const i18n = createMarkmapI18n(ctx)
+const logger = ctx.utils.getLogger(`${__EXTENSION_ID__}.preview`)
 
-// eslint-disable-next-line no-undef
-const props = defineProps({
-  file: {
-    type: Object as () => Doc,
-    require: true,
-  },
-  source: {
-    type: String,
-    required: true,
-  },
-  fence: {
-    type: Boolean,
-    required: true,
-  },
-})
+const img = ref('')
+const srcUrl = ref('')
+const iframeRef = ref<HTMLIFrameElement | null>(null)
 
-function newWindow () {
+let bootToken: ReadyPollToken | null = null
+let winOpenTimer: ReturnType<typeof setInterval> | null = null
+let winOpenTimeout: ReturnType<typeof setTimeout> | null = null
+
+function cancelPendingBoot () {
+  if (bootToken) bootToken.cancelled = true
+  bootToken = null
+}
+
+function buildFrameSrc (): string {
   const html = buildHTML()
-  const src = ctx.embed.buildSrc(html, 'Markmap')
-  const win = ctx.env.openWindow(src, '_blank')
+  return ctx.embed.buildSrc(html, 'Markmap', { globalStyle: false })
+}
+
+function init () {
+  cancelPendingBoot()
+  srcUrl.value = ''
+  ctx.lib.vue.nextTick(() => {
+    srcUrl.value = buildFrameSrc()
+  })
+}
+
+function reloadFrame () {
+  init()
+}
+
+function clearNewWindowTimers () {
+  if (winOpenTimer !== null) {
+    clearInterval(winOpenTimer)
+    winOpenTimer = null
+  }
+  if (winOpenTimeout !== null) {
+    clearTimeout(winOpenTimeout)
+    winOpenTimeout = null
+  }
+}
+
+function openNewWindow () {
+  const html = buildHTML()
+  const url = ctx.embed.buildSrc(html, 'Markmap', { globalStyle: false })
+  const win = ctx.env.openWindow(url, '_blank', { alwaysOnTop: false })
   if (!win) return
 
-  // P3 适配：由父窗口轮询子窗口外链库与 SVG 容器就绪后统一初始化，不依赖子窗口 onload 属性（导航后会被清空）。
-  const target = win as unknown as Window
-  const timer = setInterval(() => {
+  clearNewWindowTimers()
+  let opened = false
+  winOpenTimer = setInterval(() => {
+    if (opened) return
     try {
-      if (target.closed) {
-        clearInterval(timer)
+      if (win.closed) {
+        clearNewWindowTimers()
         return
       }
-      const w = target as unknown as Record<string, any>
-      if (target.document?.readyState === 'complete' && w.markmap?.Markmap && w.markmap?.Transformer && target.document.getElementById('markmap')) {
-        clearInterval(timer)
-        onLoad(target).catch((e) => logger.warn('failed to init markmap in new window', e))
+      const target = win as unknown as MarkmapWindow
+      if (target.document?.readyState === 'complete' && target.__markmapReady && target.document.getElementById('markmap')) {
+        opened = true
+        clearNewWindowTimers()
+        void bootstrapWindow(target).catch(e => logger.warn('init new-window markmap failed', e))
       }
-    } catch (_) {
-      // 子窗口导航切换期间短暂不可访问，稍后重试。
+    } catch {
+      // 窗口导航切换期间短暂不可访问，下轮重试
     }
-  }, 100)
-  setTimeout(() => clearInterval(timer), 20000)
+  }, 120)
+  winOpenTimeout = setTimeout(clearNewWindowTimers, 20000)
 }
 
 function render (win?: Window) {
-  logger.debug('render')
+  const target = (win || iframeRef.value?.contentWindow) as MarkmapWindow | null
+  if (!target || !target.transformer || !target.markmap?.Markmap) return
 
   const content = props.source || ''
-  const _win = win || iframe.value?.contentWindow
-  if (_win) {
+  if (target.markdown) {
     const enableWikiLinks = ctx.setting.getSetting('render.md-wiki-links', true)
+    if (enableWikiLinks) target.markdown.enable([RULE_NAME], true)
+    else target.markdown.disable([RULE_NAME], true)
+  }
 
-    if (enableWikiLinks) {
-      (_win as any).markdown.enable([RULE_NAME], true)
-    } else {
-      (_win as any).markdown.disable([RULE_NAME], true)
-    }
-
-    const transformer: Transformer = (_win as any).transformer
-    const { root } = transformer.transform(content)
-
-    const mm: Markmap = (_win as any).mm
+  try {
+    const { root } = target.transformer.transform(content)
+    const mm = target.mm
     if (mm) {
-      mm.setData(root)
+      void mm.setData(root)
     } else {
-      const opts = {
-        duration: 200,
-      }
-
-      const mm: Markmap = (_win as any).markmap.Markmap.create('#markmap', opts, root)
-
-      const toolbar = (_win as any).markmap.Toolbar.create(mm).el
+      const created = target.markmap.Markmap.create('#markmap', { duration: 200 }, root)
+      const toolbarObj = target.markmap.Toolbar.create(created)
+      const toolbar = toolbarObj.el
+      toolbarObj.showBrand = false
       toolbar.style.position = 'fixed'
       toolbar.style.top = '6px'
       toolbar.style.left = '6px'
       toolbar.style.zIndex = '100'
-      _win.document.body.append(toolbar)
-
-      toolbar.querySelector('.mm-toolbar-brand').setAttribute('target', '_blank')
-
-      ;(_win as any).mm = mm
+      target.document.body.appendChild(toolbar)
+      target.mm = created
     }
+  } catch (error) {
+    logger.warn('markmap render failed', error)
   }
 }
 
-const renderDebounce = ctx.lib.lodash.debounce(render, 800)
+type InlineRuleFn = Parameters<MarkdownIt['inline']['ruler']['after']>[2]
 
-function init () {
-  logger.debug('init')
-  src.value = ''
+async function bootstrapWindow (target: MarkmapWindow): Promise<void> {
+  if (target.__markmapBootstrapped) return
+  if (!target.markmap?.Transformer || !target.markmap?.Markmap) return
+  target.__markmapBootstrapped = true
 
-  ctx.lib.vue.nextTick(() => {
-    const html = buildHTML()
-    src.value = ctx.embed.buildSrc(html, 'Markmap')
+  const markmap = target.markmap
+  const linkApi = getLinkApi(ctx)
+  const wikiLinksApi = getWikiLinksApi(ctx)
+
+  const linkPlugin = {
+    name: 'dubuqi-link-bridge',
+    transform (hooks: ITransformHooks) {
+      hooks.parser.tap((md: MarkdownIt) => {
+        target.markdown = md as unknown as MarkmapWindow['markdown']
+        if (linkApi) {
+          md.core.ruler.push('convert-relative-path', (state) => {
+            state.env = {
+              ...state.env,
+              file: {
+                name: props.file?.name,
+                repo: props.file?.repo,
+                path: props.file?.path,
+              },
+            }
+            linkApi.mdRuleConvertLink(state)
+          })
+        }
+        if (wikiLinksApi) {
+          md.inline.ruler.after('link', RULE_NAME, wikiLinksApi.mdRuleWikiLinks as unknown as InlineRuleFn)
+        }
+      })
+      return {}
+    },
+  }
+
+  const transformer = new markmap.Transformer([
+    ...markmap.builtInPlugins,
+    linkPlugin,
+  ])
+  target.transformer = transformer
+
+  transformer.hooks.retransform.tap(() => {
+    render(target)
   })
+
+  render(target)
+
+  target.addEventListener('click', (e: Event) => {
+    const el = e.target as HTMLElement | null
+    const anchor = el?.closest?.('a') as HTMLAnchorElement | null
+    if (anchor && anchor.tagName === 'A') {
+      const currentLinkApi = getLinkApi(ctx)
+      if (currentLinkApi?.htmlHandleLink(anchor)) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+    }
+  }, true)
 }
 
-async function prepareExport (fun: (el: SVGSVGElement) => Promise<void>) {
-  const win = iframe.value?.contentWindow
-  if (win) {
-    const mm: Markmap = (win as any).mm
-    const d3 = (win as any).d3
+async function onWindowReady (win: MarkmapWindow, token: ReadyPollToken): Promise<void> {
+  const ok = await waitForMarkmapReady(win, token)
+  if (!ok || token.cancelled) return
+  await bootstrapWindow(win)
+}
 
-    const p = d3.zoomIdentity.scale(1)
-    await mm.svg.transition().duration(0).call(mm.zoom.transform, p).end().catch(() => 0)
+const onIframeLoad = () => {
+  const win = iframeRef.value?.contentWindow as MarkmapWindow | null
+  if (!win) return
+  if (bootToken) bootToken.cancelled = true
+  const token: ReadyPollToken = { cancelled: false }
+  bootToken = token
+  void onWindowReady(win, token).catch(error => logger.warn('markmap bootstrap failed', error))
+}
 
-    const svgNode = mm.svg.node() as SVGSVGElement
-    const style = svgNode.getAttribute('style') || ''
+async function prepareExport (fun: (el: SVGSVGElement) => Promise<void>): Promise<void> {
+  const win = iframeRef.value?.contentWindow as MarkmapWindow | null
+  if (!win || !win.mm) throw new Error('Markmap is not ready yet')
+  const mm = win.mm
+  const d3 = win.d3
+  if (!d3) throw new Error('d3 is not loaded')
 
-    const { x, y, width, height } = svgNode.getBBox()
-    svgNode.setAttribute('width', `${width}`)
-    svgNode.setAttribute('height', `${height + 10}`)
-    svgNode.setAttribute('viewBox', `${x} ${y} ${width} ${height}`)
-    svgNode.removeAttribute('style')
+  const p = d3.zoomIdentity.scale(1)
+  await mm.svg.transition().duration(0).call(mm.zoom.transform, p).end().catch(() => 0)
 
+  const svgNode = mm.svg.node() as SVGSVGElement
+  if (!svgNode) throw new Error('SVG node missing')
+  const style = svgNode.getAttribute('style') || ''
+  const { x, y, width, height } = svgNode.getBBox()
+  const exportHeight = Math.max(10, height + 20)
+  const exportWidth = Math.max(10, width + 20)
+  svgNode.setAttribute('width', String(exportWidth))
+  svgNode.setAttribute('height', String(exportHeight))
+  svgNode.setAttribute('viewBox', `${x - 10} ${y - 10} ${exportWidth} ${exportHeight}`)
+  svgNode.removeAttribute('style')
+
+  const prevDuration = mm.options.duration
+  try {
     await fun(svgNode)
-
+  } finally {
     svgNode.removeAttribute('width')
     svgNode.removeAttribute('height')
     svgNode.removeAttribute('viewBox')
     svgNode.setAttribute('style', style)
-
-    const duration = mm.options.duration
     mm.options.duration = 0
-    await (win as any).mm.fit()
-    mm.options.duration = duration
+    await mm.fit().catch(() => undefined)
+    mm.options.duration = prevDuration
   }
 }
 
 async function getSvg (): Promise<string> {
-  return new Promise((resolve, reject) => {
-    prepareExport(async el => {
-      const svg = el.outerHTML
-        .replace(/ id="markmap"/, '')
-        .replace(/<\/(area|base|br|col|command|embed|hr|img|input|keygen|link|meta|param|source|track|wbr)>/g, '')
-        .replace(/<(area|base|br|col|command|embed|hr|img|input|keygen|link|meta|param|source|track|wbr)([^>]*)>/g, '<$1$2/>')
-      resolve(svg)
-    }).catch(reject)
+  let svgText = ''
+  await prepareExport(async (el) => {
+    const win = iframeRef.value?.contentWindow as MarkmapWindow | null
+    const globalCss = String(win?.markmap?.globalCSS || '')
+    svgText = serializeSvgForExport(el, globalCss)
   })
+  return svgText
 }
 
 async function downloadSvg () {
-  const svg = await getSvg()
-  ctx.utils.downloadContent('markmap.svg', svg, 'image/svg+xml')
+  try {
+    const svg = await getSvg()
+    ctx.utils.downloadContent('markmap.svg', svg, 'image/svg+xml')
+  } catch (error) {
+    logger.warn('export svg failed', error)
+    ctx.ui.useToast().show('warning', i18n.t('export-svg-failed') + ': ' + errorMessage(error), 5000)
+  }
 }
 
-async function downloadPng () {
-  await prepareExport(async el => {
-    el.style.width = (Number(el.getAttribute('width')!) * 2) + 'px'
-    el.style.height = (Number(el.getAttribute('height')!) * 2) + 'px'
+/** 原生 Canvas 将 SVG 光栅化为 PNG（宿主已移除 ctx.lib.domtoimage，原生方案零依赖、矢量清晰）。 */
+async function svgToPngDataUrl (svgText: string, scale = 2): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const parser = new DOMParser().parseFromString(svgText, 'image/svg+xml')
+    const rootEl = parser.documentElement
+    const width = Number.parseFloat(rootEl.getAttribute('width') || '') || 800
+    const height = Number.parseFloat(rootEl.getAttribute('height') || '') || 600
 
-    const dataUrl = await ctx.lib.domtoimage.toPng(el, { bgcolor: '#fff' })
-    ctx.utils.downloadDataURL('markmap.png', dataUrl)
+    const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const image = new Image()
+    image.onload = () => {
+      try {
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.max(1, Math.round(width * scale))
+        canvas.height = Math.max(1, Math.round(height * scale))
+        const context = canvas.getContext('2d')
+        if (!context) throw new Error('Canvas 2D context unavailable')
+        context.fillStyle = '#ffffff'
+        context.fillRect(0, 0, canvas.width, canvas.height)
+        context.drawImage(image, 0, 0, canvas.width, canvas.height)
+        const dataUrl = canvas.toDataURL('image/png')
+        URL.revokeObjectURL(url)
+        resolve(dataUrl)
+      } catch (err) {
+        URL.revokeObjectURL(url)
+        reject(err instanceof Error ? err : new Error(String(err)))
+      }
+    }
+    image.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error('Failed to rasterize SVG'))
+    }
+    image.src = url
   })
 }
 
-async function beforeExport () {
-  if (!props.fence) {
-    return
+async function downloadPng () {
+  try {
+    const svg = await getSvg()
+    const dataUrl = await svgToPngDataUrl(svg, 2)
+    ctx.utils.downloadDataURL('markmap.png', dataUrl)
+  } catch (error) {
+    logger.warn('export png failed', error)
+    ctx.ui.useToast().show('warning', i18n.t('export-png-failed'), 5000)
   }
+}
 
-  const svg = await getSvg()
-  img.value = 'data:image/svg+xml;base64,' + ctx.utils.strToBase64(svg)
+async function beforeExport () {
+  if (!props.fence) return
+  try {
+    const svg = await getSvg()
+    img.value = 'data:image/svg+xml;base64,' + ctx.utils.strToBase64(svg)
+  } catch (error) {
+    logger.warn('beforeExport snapshot failed', error)
+    // 导出前快照失败不能静默吞掉：否则导出的 HTML/PDF 里思维导图会变成空白占位，向上抛出由宿主导出流程反馈用户。
+    throw error
+  }
 }
 
 async function afterExport () {
   img.value = ''
 }
 
-async function onLoad (win?: Window) {
-  logger.debug('onLoad')
-  const _win = win || iframe.value?.contentWindow
-  if (_win && !(_win as any).__markmapBootstrapped) {
-    ;(_win as any).__markmapBootstrapped = true
-    const markmap = (_win as any).markmap
-    const { loadCSS, loadJS } = markmap
-    const transformer: Transformer = new markmap.Transformer([
-      ...markmap.builtInPlugins,
-      {
-        name: 'convert-link',
-        transform (hooks: ITransformHooks) {
-          hooks.parser.tap((md: MarkdownIt) => {
-            ((_win as any).markdown) = md
-            md.core.ruler.push('convert-relative-path', (state) => {
-              state.env = {
-                ...state.env,
-                file: {
-                  name: props.file?.name,
-                  repo: props.file?.repo,
-                  path: props.file?.path,
-                }
-              }
-              linkApi.mdRuleConvertLink(state)
-            })
-            md.inline.ruler.after('link', RULE_NAME, wikiLinksApi.mdRuleWikiLinks)
-            md.validateLink = () => true
-          })
-        }
-      }
-    ])
-
-    ;(_win as any).transformer = transformer
-
-    transformer.hooks.retransform.tap(() => {
-      logger.debug('retransform')
-      render(_win)
-    })
-
-    // P3 CSP 适配：transformer.getAssets() 默认包含 jsdelivr CDN 的 KaTeX/highlight CSS 与 webfontloader.js，
-    // 在 connect-src 'self' / script-src 'self' 下会触发跨源 fetch 异常与 CSP 违规。这里只加载同源/本地资产；
-    // 思维导图主体结构与字体使用本地 markmap 与系统字体即可完整渲染，不向外部 CDN 发起任何请求。
-    const isLocalAsset = (item: any): boolean => {
-      const url = String(item?.data?.href || item?.data?.src || item?.url || '')
-      return !!url && !/^https?:\/\//i.test(url)
-    }
-    const { styles, scripts } = transformer.getAssets()
-    const localStyles = (styles || []).filter(isLocalAsset)
-    const localScripts = (scripts || []).filter(isLocalAsset)
-    if (localStyles.length) {
-      loadCSS(localStyles)
-    }
-
-    if (localScripts.length) {
-      loadJS(localScripts, { getMarkmap: () => markmap })
-    }
-
-    render(_win)
-
-    _win.addEventListener('click', e => {
-      const target = e.target as HTMLAnchorElement
-      if (target.tagName === 'A') {
-        if (linkApi.htmlHandleLink(target)) {
-          e.preventDefault()
-          e.stopPropagation()
-        }
-      }
-    }, true)
-  }
+function changedSetting (payload: { changedKeys?: string[] } | undefined) {
+  if (payload?.changedKeys?.includes('render.md-wiki-links')) render()
 }
 
-function changedSetting (payload: { changedKeys: string[] }) {
-  if (payload.changedKeys.includes('render.md-wiki-links')) {
-    render()
-  }
-}
-
-const onIframeLoad = () => onLoad()
-
-ctx.lib.vue.watch(() => props.source, () => {
-  renderDebounce()
+watch(() => props.source, () => {
+  render()
 })
 
-ctx.lib.vue.onMounted(() => {
+onMounted(() => {
   init()
   ctx.registerHook('EXPORT_BEFORE_PREPARE', beforeExport)
   ctx.registerHook('EXPORT_AFTER_PREPARE', afterExport)
   ctx.registerHook('SETTING_CHANGED', changedSetting)
 })
 
-ctx.lib.vue.onBeforeUnmount(() => {
+onBeforeUnmount(() => {
+  cancelPendingBoot()
+  clearNewWindowTimers()
   ctx.removeHook('EXPORT_BEFORE_PREPARE', beforeExport)
   ctx.removeHook('EXPORT_AFTER_PREPARE', afterExport)
   ctx.removeHook('SETTING_CHANGED', changedSetting)
@@ -306,10 +400,24 @@ ctx.lib.vue.onBeforeUnmount(() => {
 <style>
 .markmap-preview {
   transform: translateX(0);
+  position: relative;
   background: #fff;
-  height: 300px;
   width: 100%;
-  margin-bottom: 16px;
+  border: 1px solid var(--g-border-subtle, transparent);
+  border-radius: var(--m-radius-card, 8px);
+  box-sizing: border-box;
+}
+
+.markmap-preview.is-fence {
+  height: 320px;
+  margin-bottom: var(--m-space-3, 8px);
+}
+
+.markmap-preview.is-full {
+  flex: 1;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
 }
 
 .markmap-preview.hidden {
@@ -317,17 +425,29 @@ ctx.lib.vue.onBeforeUnmount(() => {
 }
 
 .markmap-preview-action {
-  position: fixed;
+  position: absolute;
   top: 0;
   right: 0;
   z-index: 100;
   padding: 6px;
   box-sizing: border-box;
   opacity: 0;
-  transition: opacity 0.2s;
+  transition: opacity 0.15s;
 }
 
-.markmap-preview:hover > .markmap-preview-action {
+.markmap-preview:hover > .markmap-preview-action,
+.markmap-preview-action:focus-within {
   opacity: 1;
+}
+
+.markmap-iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.markmap-export-img {
+  margin: 0;
 }
 </style>
